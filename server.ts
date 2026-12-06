@@ -13,8 +13,32 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '32kb' }));
 
+  app.get('/api/sheets/load', async (_req, res) => {
+    const envUrl = (
+      process.env.GOOGLE_SHEET_URL ||
+      process.env.VITE_GOOGLE_SHEET_URL ||
+      ''
+    ).trim();
+    if (!envUrl) {
+      res.json({ configured: false, tabs: [] });
+      return;
+    }
+    const outcome = await loadAllGoogleSheetTabs(envUrl);
+    if (!outcome.ok) {
+      res.status(outcome.status).json({ error: outcome.error });
+      return;
+    }
+    res.json(outcome.data);
+  });
+
   app.post('/api/sheets/load', async (req, res) => {
-    const rawUrl = typeof req.body?.url === 'string' ? req.body.url : '';
+    const requestedUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+    const envUrl = (
+      process.env.GOOGLE_SHEET_URL ||
+      process.env.VITE_GOOGLE_SHEET_URL ||
+      ''
+    ).trim();
+    const rawUrl = requestedUrl || envUrl;
     const outcome = await loadAllGoogleSheetTabs(rawUrl);
     if (!outcome.ok) {
       res.status(outcome.status).json({ error: outcome.error });

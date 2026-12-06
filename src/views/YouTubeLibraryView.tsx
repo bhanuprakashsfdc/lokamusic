@@ -276,7 +276,7 @@ export const YouTubeLibraryView: React.FC = () => {
               Google Sheet &amp; CSV Sync
             </h2>
             <p className="font-caption text-[13px] text-text-secondary">
-              No API key required. Automatically scans and loads all sheets/tabs inside your Google Sheet link (share as &ldquo;Anyone with the link → Viewer&rdquo; or Publish to web).
+              No API key required. Automatically scans and loads all sheets/tabs inside your Google Sheet link (share as &ldquo;Anyone with the link → Viewer&rdquo;). On Vercel, set <span className="font-mono text-text-primary">GOOGLE_SHEET_URL</span> in Environment Variables to load it automatically for everyone.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

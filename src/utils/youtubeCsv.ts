@@ -280,6 +280,7 @@ export interface LoadedSheetTabSummary {
 }
 
 export interface MultiSheetLoadResult {
+  sheetUrl?: string;
   sheetTitle: string;
   tabs: LoadedSheetTabSummary[];
   tracks: Track[];
@@ -288,9 +289,65 @@ export interface MultiSheetLoadResult {
 }
 
 interface ServerSheetsResponse {
+  configured?: boolean;
+  sheetUrl?: string;
   sheetTitle?: string;
   tabs?: Array<{ gid: string; name: string; csv: string }>;
   error?: string;
+}
+
+function parseServerTabsPayload(data: ServerSheetsResponse): MultiSheetLoadResult {
+  const rawTabs = data.tabs ?? [];
+  const tabSummaries: LoadedSheetTabSummary[] = [];
+  const byId = new Map<string, Track>();
+  const favSet = new Set<string>();
+  let anyHeaderFound = false;
+
+  for (const tab of rawTabs) {
+    const parsed = parseLokaCsv(tab.csv || '', { sheetTab: tab.name });
+    if (parsed.headerFound) anyHeaderFound = true;
+    tabSummaries.push({
+      gid: tab.gid,
+      name: tab.name,
+      songCount: parsed.tracks.length,
+    });
+    for (const t of parsed.tracks) {
+      if (!byId.has(t.id)) {
+        byId.set(t.id, t);
+      }
+    }
+    for (const fid of parsed.favoriteIds) {
+      favSet.add(fid);
+    }
+  }
+
+  return {
+    sheetUrl: data.sheetUrl,
+    sheetTitle: data.sheetTitle || 'Google Sheet',
+    tabs: tabSummaries,
+    tracks: Array.from(byId.values()),
+    favoriteIds: Array.from(favSet),
+    headerFound: anyHeaderFound || byId.size > 0,
+  };
+}
+
+/**
+ * Loads the default Google Sheet configured via `GOOGLE_SHEET_URL` / `VITE_GOOGLE_SHEET_URL`
+ * environment variable on the server (e.g., Vercel Project Settings -> Environment Variables).
+ * Returns null if no default sheet URL is configured on the server.
+ */
+export async function fetchDefaultServerSheet(): Promise<MultiSheetLoadResult | null> {
+  try {
+    const res = await fetch('/api/sheets/load', { method: 'GET' });
+    if (!res.ok) return null;
+    const data = (await res.json()) as ServerSheetsResponse;
+    if (data.configured === false || !data.tabs || data.tabs.length === 0) {
+      return null;
+    }
+    return parseServerTabsPayload(data);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -314,7 +371,10 @@ export async function fetchAllTabsFromSheetLink(rawUrl: string): Promise<MultiSh
         body: JSON.stringify({ url: info.originalUrl }),
       });
       serverReached = true;
-      const data = (await res.json()) as ServerSheetsResponse;
+      const contentType = res.headers.get('content-type') || '';
+      const data = contentType.includes('application/json')
+        ? ((await res.json()) as ServerSheetsResponse)
+        : ({ error: `Server returned HTTP ${res.status}` } as ServerSheetsResponse);
 
       if (!res.ok) {
         if (res.status === 400 || res.status === 403) {
@@ -326,40 +386,14 @@ export async function fetchAllTabsFromSheetLink(rawUrl: string): Promise<MultiSh
         throw new Error(data.error || `Server returned HTTP ${res.status}`);
       }
 
-      const rawTabs = data.tabs ?? [];
-      const tabSummaries: LoadedSheetTabSummary[] = [];
-      const byId = new Map<string, Track>();
-      const favSet = new Set<string>();
-      let anyHeaderFound = false;
-
-      for (const tab of rawTabs) {
-        const parsed = parseLokaCsv(tab.csv || '', { sheetTab: tab.name });
-        if (parsed.headerFound) anyHeaderFound = true;
-        tabSummaries.push({
-          gid: tab.gid,
-          name: tab.name,
-          songCount: parsed.tracks.length,
-        });
-        for (const t of parsed.tracks) {
-          if (!byId.has(t.id)) {
-            byId.set(t.id, t);
-          }
-        }
-        for (const fid of parsed.favoriteIds) {
-          favSet.add(fid);
-        }
-      }
-
-      return {
-        sheetTitle: data.sheetTitle || 'Google Sheet',
-        tabs: tabSummaries,
-        tracks: Array.from(byId.values()),
-        favoriteIds: Array.from(favSet),
-        headerFound: anyHeaderFound || byId.size > 0,
-      };
+      return parseServerTabsPayload(data);
     } catch (err) {
       // If server explicitly told us the sheet is private or invalid URL, surface that immediately
-      if (serverReached && err instanceof Error && /private|Anyone with the link|valid Google Sheets/i.test(err.message)) {
+      if (
+        serverReached &&
+        err instanceof Error &&
+        /private|Anyone with the link|valid Google Sheets/i.test(err.message)
+      ) {
         throw err;
       }
       // Otherwise fall back to client-side JSONP / direct CSV
@@ -370,6 +404,7 @@ export async function fetchAllTabsFromSheetLink(rawUrl: string): Promise<MultiSh
   const rows = await fetchRowsFromSheetLink(rawUrl);
   const parsed = parseLokaRows(rows, { sheetTab: 'Sheet 1' });
   return {
+    sheetUrl: info.originalUrl,
     sheetTitle: 'Google Sheet',
     tabs: [
       {

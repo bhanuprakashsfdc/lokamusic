@@ -31,6 +31,7 @@ import {
 import {
   buildYouTubeTrack,
   fetchAllTabsFromSheetLink,
+  fetchDefaultServerSheet,
   LoadedSheetTabSummary,
   ParsedLokaCsvResult,
   parseLokaCsv,
@@ -329,40 +330,62 @@ export const LokaProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => window.clearTimeout(t);
   }, [toastMessage]);
 
-  // Auto-load saved Google Sheet URL (all tabs) or attached LokaMusic CSV template on boot
+  // Auto-load Google Sheet from saved URL, VITE_GOOGLE_SHEET_URL, or Vercel GOOGLE_SHEET_URL env var
   useEffect(() => {
     let active = true;
 
-    const loadInitialData = async () => {
-      if (stored.sheetUrl && stored.sheetUrl.trim()) {
-        try {
-          const multi = await fetchAllTabsFromSheetLink(stored.sheetUrl);
-          if (!active) return;
-          setSheetTabs(multi.tabs);
-          if (multi.tracks.length > 0) {
-            setYoutubeTracks((prev) => {
-              const byId = new Map<string, Track>();
-              for (const t of multi.tracks) byId.set(t.id, t);
-              for (const t of prev) {
-                if (!byId.has(t.id)) byId.set(t.id, t);
-              }
-              return Array.from(byId.values());
-            });
-            if (multi.favoriteIds.length > 0) {
-              setLikedTrackIds((prev) => Array.from(new Set([...multi.favoriteIds, ...prev])));
-            }
+    const applyBootMultiSheet = (
+      multi: Awaited<ReturnType<typeof fetchAllTabsFromSheetLink>>
+    ) => {
+      if (!active) return;
+      if (multi.sheetUrl) {
+        setSheetUrl((prev) => prev || multi.sheetUrl || '');
+      }
+      setSheetTabs(multi.tabs);
+      if (multi.tracks.length > 0) {
+        setYoutubeTracks((prev) => {
+          const byId = new Map<string, Track>();
+          for (const t of multi.tracks) byId.set(t.id, t);
+          for (const t of prev) {
+            if (!byId.has(t.id)) byId.set(t.id, t);
           }
-          setLastSyncInfo({
-            sourceLabel: multi.sheetTitle || 'Google Sheet',
-            tracksImported: multi.tracks.length,
-            tabCount: multi.tabs.length,
-            syncedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            isTemplateEmpty: multi.tracks.length === 0,
-          });
+          return Array.from(byId.values());
+        });
+        if (multi.favoriteIds.length > 0) {
+          setLikedTrackIds((prev) => Array.from(new Set([...multi.favoriteIds, ...prev])));
+        }
+      }
+      setLastSyncInfo({
+        sourceLabel: multi.sheetTitle || 'Google Sheet',
+        tracksImported: multi.tracks.length,
+        tabCount: multi.tabs.length,
+        syncedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        isTemplateEmpty: multi.tracks.length === 0,
+      });
+    };
+
+    const loadInitialData = async () => {
+      const clientConfiguredUrl = (
+        stored.sheetUrl?.trim() ||
+        (import.meta.env.VITE_GOOGLE_SHEET_URL as string | undefined)?.trim() ||
+        ''
+      );
+
+      if (clientConfiguredUrl) {
+        try {
+          const multi = await fetchAllTabsFromSheetLink(clientConfiguredUrl);
+          applyBootMultiSheet(multi);
           return;
         } catch {
-          // fall back to attached CSV if saved sheet is unreachable offline
+          // continue to server default or attached CSV fallback
         }
+      }
+
+      // Check if GOOGLE_SHEET_URL is configured on Vercel / server environment
+      const serverDefault = await fetchDefaultServerSheet();
+      if (serverDefault) {
+        applyBootMultiSheet(serverDefault);
+        return;
       }
 
       try {

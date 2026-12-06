@@ -1,6 +1,6 @@
 const MAX_TABS = 20;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024; // 2MB per tab
-const FETCH_TIMEOUT_MS = 12_000;
+const FETCH_TIMEOUT_MS = 9_000;
 
 export interface DiscoveredTab {
   gid: string;
@@ -14,6 +14,8 @@ export interface ParsedSheetInput {
 }
 
 export interface LoadedSheetPayload {
+  configured: true;
+  sheetUrl: string;
   sheetTitle: string;
   tabCount: number;
   tabs: Array<{
@@ -76,7 +78,8 @@ function isAllowedGoogleFinalUrl(finalUrl: string): { ok: boolean; isLoginRedire
     }
     const allowed =
       u.hostname === 'docs.google.com' ||
-      u.hostname.endsWith('.googleusercontent.com');
+      u.hostname.endsWith('.googleusercontent.com') ||
+      u.hostname.endsWith('.google.com');
     return { ok: allowed, isLoginRedirect: false };
   } catch {
     return { ok: false, isLoginRedirect: false };
@@ -283,10 +286,17 @@ export async function loadAllGoogleSheetTabs(rawUrl: string): Promise<SheetLoadO
       };
     }
 
+    const canonicalUrl =
+      sheet.kind === 'standard'
+        ? `https://docs.google.com/spreadsheets/d/${sheet.id}/edit`
+        : `https://docs.google.com/spreadsheets/d/e/${sheet.id}/pubhtml`;
+
     return {
       ok: true,
       status: 200,
       data: {
+        configured: true,
+        sheetUrl: canonicalUrl,
         sheetTitle,
         tabCount: results.length,
         tabs: results,
