@@ -133,7 +133,7 @@ export const HomeView: React.FC = () => {
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/85 to-canvas/20" />
-        <div className="relative z-10 max-w-2xl flex flex-col gap-3 lg:gap-4">
+        <div className="relative z-10 w-full min-w-0 max-w-2xl flex flex-col gap-3 lg:gap-4">
           <span className="font-caption text-[12px] lg:text-[13px] font-medium text-brand-primary uppercase tracking-wider">
             {hasSheetData
               ? `Personal Google Sheet · ${youtubeTracks.length} Songs${
@@ -204,7 +204,7 @@ export const HomeView: React.FC = () => {
             {recentSheetTracks.map((track) => (
               <div
                 key={track.id}
-                className="w-40 lg:w-auto shrink-0 group rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-3 lg:p-4 flex flex-col gap-2 transition-colors"
+                className="w-40 lg:w-auto min-w-0 overflow-hidden shrink-0 group rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-3 lg:p-4 flex flex-col gap-2 transition-colors"
               >
                 <div className="relative aspect-square rounded-xl overflow-hidden">
                   <button
@@ -245,14 +245,16 @@ export const HomeView: React.FC = () => {
                       youtubeTracks.map((t) => t.id)
                     )
                   }
-                  className="font-title text-[16px] font-semibold text-text-primary truncate text-left hover:text-brand-primary"
+                  title={track.title}
+                  className="font-title text-[16px] font-semibold text-text-primary truncate w-full text-left hover:text-brand-primary"
                 >
                   {track.title}
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('artist', { id: track.artistId })}
-                  className="font-caption text-[13px] text-text-secondary truncate text-left hover:text-text-primary"
+                  title={`${track.artistName}${track.sheetTab ? ` · ${track.sheetTab}` : ''}`}
+                  className="font-caption text-[13px] text-text-secondary truncate w-full text-left hover:text-text-primary"
                 >
                   {track.artistName}
                   {track.sheetTab ? ` · ${track.sheetTab}` : ''}
@@ -419,17 +421,23 @@ export const HomeView: React.FC = () => {
                 key={pl.id}
                 type="button"
                 onClick={() => navigate('playlist', { id: pl.id })}
-                className="rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 transition-colors text-left"
+                className="min-w-0 overflow-hidden rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 transition-colors text-left"
               >
                 <ArtworkImg
                   src={pl.coverUrl}
                   alt={pl.title}
                   className="aspect-square w-full rounded-xl object-cover"
                 />
-                <h3 className="font-title text-[16px] font-semibold text-text-primary truncate w-full">
+                <h3
+                  title={pl.title}
+                  className="font-title text-[16px] font-semibold text-text-primary truncate w-full"
+                >
                   {pl.title}
                 </h3>
-                <p className="font-caption text-[13px] text-text-secondary truncate w-full">
+                <p
+                  title={pl.subtitle}
+                  className="font-caption text-[13px] text-text-secondary truncate w-full"
+                >
                   {pl.subtitle}
                 </p>
               </button>
@@ -439,14 +447,17 @@ export const HomeView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('artist', { id: topSheetArtist.id })}
-                className="rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 transition-colors text-center"
+                className="min-w-0 overflow-hidden rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 transition-colors text-center"
               >
                 <ArtworkImg
                   src={topSheetArtist.avatarUrl}
                   alt={topSheetArtist.name}
                   className="aspect-square w-full rounded-full object-cover"
                 />
-                <h3 className="font-title text-[16px] font-semibold text-text-primary truncate w-full">
+                <h3
+                  title={topSheetArtist.name}
+                  className="font-title text-[16px] font-semibold text-text-primary truncate w-full"
+                >
                   {topSheetArtist.name}
                 </h3>
                 <p className="font-caption text-[13px] text-text-secondary truncate w-full">
@@ -553,12 +564,18 @@ export const HomeView: React.FC = () => {
               key={item.id}
               type="button"
               onClick={() => navigate('playlist', { id: item.id })}
-              className="rounded-2xl bg-surface/80 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-1 transition-colors text-left"
+              className="min-w-0 overflow-hidden rounded-2xl bg-surface/80 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-1 transition-colors text-left"
             >
-              <span className="font-title text-[16px] font-semibold text-text-primary truncate w-full">
+              <span
+                title={item.title}
+                className="font-title text-[16px] font-semibold text-text-primary truncate w-full"
+              >
                 {item.title}
               </span>
-              <span className="font-caption text-[13px] text-text-secondary truncate w-full">
+              <span
+                title={item.subtitle}
+                className="font-caption text-[13px] text-text-secondary truncate w-full"
+              >
                 {item.subtitle}
               </span>
             </button>
@@ -582,13 +599,14 @@ export const HomeView: React.FC = () => {
                   setSelectedMood(mood);
                   navigate('explore', { mood });
                 }}
-                className={`px-6 py-2.5 rounded-full font-label text-[14px] font-semibold min-h-[44px] inline-flex items-center transition-colors whitespace-nowrap ${
+                title={mood}
+                className={`max-w-[220px] px-5 py-2.5 rounded-full font-label text-[14px] font-semibold min-h-[44px] inline-flex items-center transition-colors ${
                   active
                     ? 'bg-brand-primary text-on-brand-primary'
                     : 'bg-elevated/70 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 text-text-primary'
                 }`}
               >
-                {mood}
+                <span className="truncate">{mood}</span>
               </button>
             );
           })}

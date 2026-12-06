@@ -42,23 +42,27 @@ export const AlbumDetailsView: React.FC = () => {
           alt={album.title}
           className="w-44 h-44 lg:w-48 lg:h-48 rounded-2xl object-cover shrink-0 border border-white/10 shadow-2xl"
         />
-        <div className="flex flex-col gap-2 flex-1">
-          <span className="font-caption text-[13px] font-medium text-brand-primary uppercase tracking-widest">
+        <div className="flex flex-col gap-2 flex-1 min-w-0 w-full">
+          <span className="font-caption text-[13px] font-medium text-brand-primary uppercase tracking-widest truncate">
             {album.audioTag}
           </span>
-          <h1 className="font-display text-[32px] lg:text-[56px] leading-tight font-extrabold text-text-primary">
+          <h1
+            title={album.title}
+            className="font-display text-[28px] sm:text-[36px] lg:text-[48px] leading-tight font-extrabold text-text-primary break-words line-clamp-2"
+          >
             {album.title}
           </h1>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <ArtworkImg
               src={artist.avatarUrl}
               alt={artist.name}
-              className="w-6 h-6 rounded-full object-cover"
+              className="w-6 h-6 rounded-full object-cover shrink-0"
             />
             <button
               type="button"
               onClick={() => navigate('artist', { id: artist.id })}
-              className="font-label text-[14px] font-semibold text-text-primary hover:text-brand-primary transition-colors"
+              title={artist.name}
+              className="font-label text-[14px] font-semibold text-text-primary hover:text-brand-primary transition-colors max-w-full truncate text-left"
             >
               {artist.name}
             </button>
@@ -103,7 +107,7 @@ export const AlbumDetailsView: React.FC = () => {
         </div>
       </header>
 
-      <section className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle">
+      <section className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle overflow-hidden">
         {tracks.map((track, idx) => (
           <TrackRow
             key={track.id}

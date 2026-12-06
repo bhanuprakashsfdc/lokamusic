@@ -21,14 +21,14 @@ export const LikedSongsView: React.FC = () => {
         <div className="w-36 h-36 lg:w-40 lg:h-40 rounded-2xl bg-brand-primary text-on-brand-primary flex items-center justify-center shrink-0 shadow-2xl">
           <MaterialIcon name="favorite" filled className="text-[64px]" />
         </div>
-        <div className="flex flex-col gap-2 flex-1">
+        <div className="flex flex-col gap-2 flex-1 min-w-0 w-full">
           <span className="font-caption text-[13px] font-medium text-brand-primary uppercase tracking-widest">
             Personal Collection
           </span>
-          <h1 className="font-display text-[32px] lg:text-[56px] leading-tight font-extrabold text-text-primary">
+          <h1 className="font-display text-[32px] lg:text-[56px] leading-tight font-extrabold text-text-primary break-words">
             Liked Songs
           </h1>
-          <p className="font-body text-[15px] text-text-secondary">
+          <p className="font-body text-[15px] text-text-secondary break-words">
             {USER_PROFILE.name} · {likedTracks.length} songs · {totalMin} min
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -55,7 +55,7 @@ export const LikedSongsView: React.FC = () => {
       </header>
 
       {/* Track List */}
-      <section className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle">
+      <section className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle overflow-hidden">
         {likedTracks.length === 0 ? (
           <div className="p-8 flex flex-col items-center gap-3 text-center">
             <MaterialIcon name="favorite_border" className="text-[36px] text-text-secondary" />

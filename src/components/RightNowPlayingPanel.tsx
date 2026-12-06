@@ -50,19 +50,21 @@ export const RightNowPlayingPanel: React.FC = () => {
           />
         </button>
 
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
+        <div className="flex items-start justify-between gap-2 min-w-0">
+          <div className="min-w-0 flex-1 overflow-hidden">
             <button
               type="button"
               onClick={() => navigate('album', { id: currentTrack.albumId })}
-              className="font-headline text-[20px] font-semibold leading-[26px] text-text-primary hover:text-brand-primary truncate block text-left w-full"
+              title={currentTrack.title}
+              className="font-headline text-[19px] font-semibold leading-[25px] text-text-primary hover:text-brand-primary line-clamp-2 break-words text-left w-full"
             >
               {currentTrack.title}
             </button>
             <button
               type="button"
               onClick={() => navigate('artist', { id: currentTrack.artistId })}
-              className="font-body text-[15px] text-text-secondary hover:text-brand-primary truncate block text-left"
+              title={currentTrack.artistName}
+              className="font-body text-[14px] text-text-secondary hover:text-brand-primary truncate block text-left w-full mt-0.5"
             >
               {currentTrack.artistName}
             </button>
@@ -71,7 +73,7 @@ export const RightNowPlayingPanel: React.FC = () => {
             type="button"
             onClick={() => toggleLikeTrack(currentTrack.id)}
             aria-label={isLiked ? 'Unlike song' : 'Like song'}
-            className={`p-1.5 rounded-full transition-colors ${
+            className={`shrink-0 p-1.5 rounded-full transition-colors ${
               isLiked ? 'text-brand-primary' : 'text-text-secondary hover:text-text-primary'
             }`}
           >
@@ -105,14 +107,15 @@ export const RightNowPlayingPanel: React.FC = () => {
                   key={t.id}
                   type="button"
                   onClick={() => playTrack(t.id)}
-                  className="flex items-center gap-2 p-2 rounded-lg bg-surface/60 hover:bg-surface border border-transparent hover:border-white/10 transition-colors text-left"
+                  title={`${t.title} — ${t.artistName}`}
+                  className="w-full min-w-0 overflow-hidden flex items-center gap-2 p-2 rounded-lg bg-surface/60 hover:bg-surface border border-transparent hover:border-white/10 transition-colors text-left"
                 >
                   <ArtworkImg
                     src={t.coverUrl}
                     alt={t.title}
                     className="w-10 h-10 rounded-md object-cover shrink-0"
                   />
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 overflow-hidden">
                     <p className="font-label text-[14px] font-semibold text-text-primary truncate">
                       {t.title}
                     </p>
@@ -120,7 +123,7 @@ export const RightNowPlayingPanel: React.FC = () => {
                       {t.artistName}
                     </p>
                   </div>
-                  <span className="font-caption text-[13px] text-text-secondary tabular-nums">
+                  <span className="shrink-0 font-caption text-[13px] text-text-secondary tabular-nums">
                     {formatTime(t.durationSec)}
                   </span>
                 </button>

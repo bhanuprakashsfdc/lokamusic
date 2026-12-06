@@ -91,7 +91,7 @@ const LokaShell: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-5 right-5 z-50 px-4 py-2.5 rounded-full bg-elevated/95 backdrop-blur-xl border border-brand-primary/40 text-text-primary font-label text-[13px] font-semibold shadow-2xl"
+          className="fixed top-5 right-5 z-50 max-w-[calc(100vw-2.5rem)] truncate px-4 py-2.5 rounded-full bg-elevated/95 backdrop-blur-xl border border-brand-primary/40 text-text-primary font-label text-[13px] font-semibold shadow-2xl"
         >
           {toastMessage}
         </div>

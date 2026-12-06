@@ -51,32 +51,34 @@ export const QueueView: React.FC = () => {
         <h2 className="font-label text-[14px] font-semibold text-text-secondary uppercase tracking-wider">
           Now Playing
         </h2>
-        <div className="rounded-2xl bg-brand-primary/15 border border-brand-primary/40 p-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
+        <div className="rounded-2xl bg-brand-primary/15 border border-brand-primary/40 p-3 sm:p-4 flex items-center justify-between gap-3 sm:gap-4 overflow-hidden">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 overflow-hidden">
             <MaterialIcon name="equalizer" className="text-[20px] text-brand-primary shrink-0" />
             <ArtworkImg
               src={currentTrack.coverUrl}
               alt={currentTrack.title}
               className="w-12 h-12 rounded-md object-cover shrink-0"
             />
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 overflow-hidden">
               <button
                 type="button"
                 onClick={() => navigate('now-playing')}
-                className="font-title text-[16px] font-semibold text-brand-primary truncate block text-left"
+                title={currentTrack.title}
+                className="font-title text-[16px] font-semibold text-brand-primary truncate block w-full text-left"
               >
                 {currentTrack.title}
               </button>
               <button
                 type="button"
                 onClick={() => navigate('artist', { id: currentTrack.artistId })}
-                className="font-caption text-[13px] text-text-secondary hover:text-text-primary truncate block text-left"
+                title={currentTrack.artistName}
+                className="font-caption text-[13px] text-text-secondary hover:text-text-primary truncate block w-full text-left"
               >
                 {currentTrack.artistName}
               </button>
             </div>
           </div>
-          <span className="font-caption text-[13px] text-text-secondary tabular-nums">
+          <span className="font-caption text-[13px] text-text-secondary tabular-nums shrink-0">
             {formatTime(currentTrack.durationSec)}
           </span>
         </div>
@@ -96,10 +98,10 @@ export const QueueView: React.FC = () => {
             nextTracks.map(({ queueIdx, track }) => (
               <div
                 key={`${track.id}-${queueIdx}`}
-                className="flex items-center justify-between gap-4 p-4 hover:bg-elevated/50 transition-colors"
+                className="flex items-center justify-between gap-2 sm:gap-4 p-3 sm:p-4 hover:bg-elevated/50 transition-colors overflow-hidden"
               >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className="flex flex-col">
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden">
+                  <div className="flex flex-col shrink-0">
                     <button
                       type="button"
                       onClick={() => moveQueueItem(queueIdx, 'up')}
@@ -122,18 +124,24 @@ export const QueueView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => playTrack(track.id)}
-                    className="flex items-center gap-4 min-w-0 flex-1 text-left"
+                    className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 overflow-hidden text-left"
                   >
                     <ArtworkImg
                       src={track.coverUrl}
                       alt={track.title}
                       className="w-12 h-12 rounded-md object-cover shrink-0"
                     />
-                    <div className="min-w-0">
-                      <p className="font-title text-[16px] font-semibold text-text-primary hover:text-brand-primary truncate">
+                    <div className="min-w-0 flex-1 overflow-hidden">
+                      <p
+                        title={track.title}
+                        className="font-title text-[16px] font-semibold text-text-primary hover:text-brand-primary truncate"
+                      >
                         {track.title}
                       </p>
-                      <p className="font-caption text-[13px] text-text-secondary truncate">
+                      <p
+                        title={track.artistName}
+                        className="font-caption text-[13px] text-text-secondary truncate"
+                      >
                         {track.artistName}
                       </p>
                     </div>
@@ -167,28 +175,34 @@ export const QueueView: React.FC = () => {
           {recentTracks.map((track) => (
             <div
               key={`recent-${track.id}`}
-              className="flex items-center justify-between gap-4 p-4 hover:bg-elevated/50 transition-colors"
+              className="flex items-center justify-between gap-3 sm:gap-4 p-3 sm:p-4 hover:bg-elevated/50 transition-colors overflow-hidden"
             >
               <button
                 type="button"
                 onClick={() => playTrack(track.id)}
-                className="flex items-center gap-4 min-w-0 flex-1 text-left"
+                className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 overflow-hidden text-left"
               >
                 <ArtworkImg
                   src={track.coverUrl}
                   alt={track.title}
                   className="w-12 h-12 rounded-md object-cover shrink-0"
                 />
-                <div className="min-w-0">
-                  <p className="font-title text-[16px] font-semibold text-text-primary hover:text-brand-primary truncate">
+                <div className="min-w-0 flex-1 overflow-hidden">
+                  <p
+                    title={track.title}
+                    className="font-title text-[16px] font-semibold text-text-primary hover:text-brand-primary truncate"
+                  >
                     {track.title}
                   </p>
-                  <p className="font-caption text-[13px] text-text-secondary truncate">
+                  <p
+                    title={`${track.artistName} · ${track.albumTitle}`}
+                    className="font-caption text-[13px] text-text-secondary truncate"
+                  >
                     {track.artistName} · {track.albumTitle}
                   </p>
                 </div>
               </button>
-              <span className="font-caption text-[13px] text-text-secondary tabular-nums">
+              <span className="font-caption text-[13px] text-text-secondary tabular-nums shrink-0">
                 {formatTime(track.durationSec)}
               </span>
             </div>

@@ -33,17 +33,20 @@ export const PlaylistDetailsView: React.FC = () => {
           alt={playlist.title}
           className="w-44 h-44 lg:w-48 lg:h-48 rounded-2xl object-cover shrink-0 border border-white/10 shadow-2xl"
         />
-        <div className="flex flex-col gap-2 flex-1">
-          <span className="font-caption text-[13px] font-medium text-brand-primary uppercase tracking-widest">
+        <div className="flex flex-col gap-2 flex-1 min-w-0 w-full">
+          <span className="font-caption text-[13px] font-medium text-brand-primary uppercase tracking-widest truncate">
             {playlist.tag}
           </span>
-          <h1 className="font-display text-[32px] lg:text-[56px] leading-tight font-extrabold text-text-primary">
+          <h1
+            title={playlist.title}
+            className="font-display text-[28px] sm:text-[36px] lg:text-[48px] leading-tight font-extrabold text-text-primary break-words line-clamp-2"
+          >
             {playlist.title}
           </h1>
-          <p className="font-body text-[15px] text-text-secondary max-w-2xl">
+          <p className="font-body text-[15px] text-text-secondary max-w-2xl break-words">
             {playlist.description}
           </p>
-          <p className="font-caption text-[13px] text-text-secondary">
+          <p className="font-caption text-[13px] text-text-secondary break-words">
             {playlist.curator} · {tracks.length} tracks · {mins} min
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -78,7 +81,7 @@ export const PlaylistDetailsView: React.FC = () => {
         </div>
       </header>
 
-      <section className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle">
+      <section className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle overflow-hidden">
         {tracks.map((track, idx) => (
           <TrackRow
             key={track.id}

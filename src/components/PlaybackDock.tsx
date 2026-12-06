@@ -35,7 +35,7 @@ export const PlaybackDock: React.FC = () => {
       {/* Desktop Persistent Floating Glass Playback Dock */}
       <footer className="hidden lg:flex fixed bottom-4 left-4 right-4 z-40 max-w-[1380px] mx-auto rounded-2xl bg-surface/90 backdrop-blur-2xl border border-white/10 px-6 py-3 items-center justify-between gap-4 shadow-2xl">
         {/* Left: Track Info */}
-        <div className="flex items-center gap-4 min-w-0 w-1/4">
+        <div className="flex items-center gap-3 min-w-0 w-1/4 overflow-hidden">
           <button
             type="button"
             onClick={() => navigate('now-playing')}
@@ -48,18 +48,20 @@ export const PlaybackDock: React.FC = () => {
               className="w-12 h-12 rounded-lg object-cover border border-white/10"
             />
           </button>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1 overflow-hidden">
             <button
               type="button"
               onClick={() => navigate('now-playing')}
-              className="font-title text-[16px] font-semibold text-text-primary hover:text-brand-primary truncate block text-left w-full"
+              title={currentTrack.title}
+              className="font-title text-[15px] font-semibold text-text-primary hover:text-brand-primary truncate block text-left w-full"
             >
               {currentTrack.title}
             </button>
             <button
               type="button"
               onClick={() => navigate('artist', { id: currentTrack.artistId })}
-              className="font-caption text-[13px] text-text-secondary hover:text-text-primary truncate block text-left"
+              title={currentTrack.artistName}
+              className="font-caption text-[13px] text-text-secondary hover:text-text-primary truncate block text-left w-full"
             >
               {currentTrack.artistName}
             </button>
@@ -68,7 +70,7 @@ export const PlaybackDock: React.FC = () => {
             type="button"
             onClick={() => toggleLikeTrack(currentTrack.id)}
             aria-label={isLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
-            className={`hidden sm:inline-flex p-2 rounded-full transition-colors ${
+            className={`hidden sm:inline-flex shrink-0 p-2 rounded-full transition-colors ${
               isLiked ? 'text-brand-primary' : 'text-text-secondary hover:text-text-primary'
             }`}
           >
@@ -77,7 +79,7 @@ export const PlaybackDock: React.FC = () => {
         </div>
 
         {/* Center: Transport & Progress */}
-        <div className="flex flex-col items-center gap-1 flex-1 max-w-xl">
+        <div className="flex flex-col items-center gap-1 flex-1 min-w-0 max-w-xl">
           <div className="flex items-center gap-4">
             <button
               type="button"

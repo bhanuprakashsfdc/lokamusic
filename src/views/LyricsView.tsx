@@ -39,31 +39,37 @@ export const LyricsView: React.FC = () => {
 
       {/* Header */}
       <header className="relative z-10 max-w-[1100px] w-full mx-auto flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
           <button
             type="button"
             onClick={goBack}
             aria-label="Back to Now Playing"
-            className="w-11 h-11 rounded-full bg-elevated/70 border border-white/10 flex items-center justify-center text-text-primary hover:bg-elevated transition-colors"
+            className="w-11 h-11 shrink-0 rounded-full bg-elevated/70 border border-white/10 flex items-center justify-center text-text-primary hover:bg-elevated transition-colors"
           >
             <MaterialIcon name="arrow_back" className="text-[22px]" />
           </button>
           <ArtworkImg
             src={currentTrack.coverUrl}
             alt={currentTrack.title}
-            className="w-12 h-12 rounded-lg object-cover border border-white/10"
+            className="w-12 h-12 shrink-0 rounded-lg object-cover border border-white/10"
           />
-          <div>
-            <h1 className="font-title text-[16px] font-semibold text-text-primary">
+          <div className="min-w-0 flex-1 overflow-hidden">
+            <h1
+              title={currentTrack.title}
+              className="font-title text-[16px] font-semibold text-text-primary truncate"
+            >
               {currentTrack.title}
             </h1>
-            <p className="font-caption text-[13px] text-text-secondary">
+            <p
+              title={`${currentTrack.artistName} · Synced Lyrics`}
+              className="font-caption text-[13px] text-text-secondary truncate"
+            >
               {currentTrack.artistName} · Synced Lyrics
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={cycleLyricsSize}
@@ -91,10 +97,10 @@ export const LyricsView: React.FC = () => {
               key={`${line.time}-${idx}`}
               type="button"
               onClick={() => seekTo(line.time)}
-              className="text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary rounded-xl p-1 -m-1 transition-all"
+              className="w-full min-w-0 text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary rounded-xl p-1 -m-1 transition-all"
             >
               <p
-                className={`font-headline font-bold transition-colors ${sizeClass} ${
+                className={`font-headline font-bold break-words transition-colors ${sizeClass} ${
                   isActive
                     ? 'text-brand-primary'
                     : isNext
@@ -106,7 +112,7 @@ export const LyricsView: React.FC = () => {
               </p>
               {lyricsLang === 'bilingual' && (
                 <p
-                  className={`font-body text-[15px] mt-1 transition-colors ${
+                  className={`font-body text-[15px] mt-1 break-words transition-colors ${
                     isActive ? 'text-text-primary' : 'text-text-muted group-hover:text-text-secondary'
                   }`}
                 >

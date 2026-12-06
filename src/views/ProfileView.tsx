@@ -17,14 +17,14 @@ export const ProfileView: React.FC = () => {
           alt={USER_PROFILE.name}
           className="w-32 h-32 rounded-full object-cover border-2 border-brand-primary shrink-0"
         />
-        <div className="flex flex-col gap-1 text-center sm:text-left flex-1">
-          <span className="font-caption text-[13px] font-medium text-brand-primary uppercase tracking-widest">
+        <div className="flex flex-col gap-1 text-center sm:text-left flex-1 min-w-0 w-full">
+          <span className="font-caption text-[13px] font-medium text-brand-primary uppercase tracking-widest truncate">
             {USER_PROFILE.fullTier}
           </span>
-          <h1 className="font-headline text-[28px] font-bold text-text-primary">
+          <h1 className="font-headline text-[28px] font-bold text-text-primary break-words">
             {USER_PROFILE.name}
           </h1>
-          <p className="font-body text-[15px] text-text-secondary">
+          <p className="font-body text-[15px] text-text-secondary break-words">
             {USER_PROFILE.handle} · {playlists.length} Playlists · {followedArtistIds.length}{' '}
             Artists Followed
           </p>
@@ -32,7 +32,7 @@ export const ProfileView: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('settings')}
-          className="px-6 py-3 rounded-full bg-surface/80 border border-white/10 hover:bg-surface text-text-primary font-label text-[14px] font-semibold min-h-[44px] inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+          className="px-6 py-3 rounded-full bg-surface/80 border border-white/10 hover:bg-surface text-text-primary font-label text-[14px] font-semibold min-h-[44px] inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
         >
           <MaterialIcon name="settings" className="text-[18px]" />
           <span>Account Settings</span>
@@ -41,27 +41,30 @@ export const ProfileView: React.FC = () => {
 
       {/* Listening Stats */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-6 flex flex-col gap-1">
-          <span className="font-caption text-[13px] text-text-secondary">
+        <div className="min-w-0 overflow-hidden rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-6 flex flex-col gap-1">
+          <span className="font-caption text-[13px] text-text-secondary truncate">
             Minutes Streamed (Month)
           </span>
-          <span className="font-headline text-[28px] font-bold text-brand-primary tabular-nums">
+          <span className="font-headline text-[28px] font-bold text-brand-primary tabular-nums truncate">
             {USER_PROFILE.minutesStreamed.toLocaleString()}
           </span>
         </div>
-        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-6 flex flex-col gap-1">
-          <span className="font-caption text-[13px] text-text-secondary">Top Genre</span>
-          <span className="font-headline text-[28px] font-bold text-text-primary">
+        <div className="min-w-0 overflow-hidden rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-6 flex flex-col gap-1">
+          <span className="font-caption text-[13px] text-text-secondary truncate">Top Genre</span>
+          <span
+            title={USER_PROFILE.topGenre}
+            className="font-headline text-[28px] font-bold text-text-primary truncate"
+          >
             {USER_PROFILE.topGenre}
           </span>
         </div>
         <button
           type="button"
           onClick={() => navigate('liked')}
-          className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 p-6 flex flex-col gap-1 text-left transition-colors"
+          className="min-w-0 overflow-hidden rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 p-6 flex flex-col gap-1 text-left transition-colors"
         >
-          <span className="font-caption text-[13px] text-text-secondary">Liked Tracks</span>
-          <span className="font-headline text-[28px] font-bold text-text-primary tabular-nums">
+          <span className="font-caption text-[13px] text-text-secondary truncate">Liked Tracks</span>
+          <span className="font-headline text-[28px] font-bold text-text-primary tabular-nums truncate">
             {likedTrackIds.length}
           </span>
         </button>
@@ -78,14 +81,17 @@ export const ProfileView: React.FC = () => {
               key={artist.id}
               type="button"
               onClick={() => navigate('artist', { id: artist.id })}
-              className="rounded-2xl bg-elevated/65 border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col items-center gap-3 transition-colors"
+              className="min-w-0 overflow-hidden rounded-2xl bg-elevated/65 border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col items-center gap-3 transition-colors"
             >
               <ArtworkImg
                 src={artist.avatarUrl}
                 alt={artist.name}
                 className="w-28 h-28 rounded-full object-cover"
               />
-              <h3 className="font-title text-[16px] font-semibold text-text-primary">
+              <h3
+                title={artist.name}
+                className="font-title text-[16px] font-semibold text-text-primary truncate w-full text-center"
+              >
                 {artist.name}
               </h3>
             </button>

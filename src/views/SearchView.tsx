@@ -206,23 +206,29 @@ export const SearchView: React.FC = () => {
       {(activeTab === 'All' || activeTab === 'Songs') && (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {activeTab === 'All' && (
-            <div className="lg:col-span-5 flex flex-col gap-4">
+            <div className="lg:col-span-5 min-w-0 flex flex-col gap-4">
               <h2 className="font-headline text-[20px] font-semibold text-text-primary">
                 Top Result
               </h2>
               {topTrack && (preferTrackAsTop || !topArtist) ? (
-                <div className="rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-6 flex flex-col gap-4">
+                <div className="rounded-2xl overflow-hidden bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-5 sm:p-6 flex flex-col gap-4">
                   <ArtworkImg
                     src={topTrack.coverUrl}
                     alt={topTrack.title}
-                    className="w-24 h-24 rounded-xl object-cover border border-white/10"
+                    className="w-24 h-24 rounded-xl object-cover border border-white/10 shrink-0"
                   />
-                  <div className="flex items-end justify-between gap-4">
-                    <div className="min-w-0">
-                      <h3 className="font-headline text-[28px] font-bold text-text-primary truncate">
+                  <div className="flex items-end justify-between gap-4 min-w-0">
+                    <div className="min-w-0 flex-1 overflow-hidden">
+                      <h3
+                        title={topTrack.title}
+                        className="font-headline text-[22px] sm:text-[26px] leading-snug font-bold text-text-primary line-clamp-2 break-words"
+                      >
                         {topTrack.title}
                       </h3>
-                      <p className="font-body text-[15px] text-text-secondary truncate">
+                      <p
+                        title={`Song · ${topTrack.artistName}${topTrack.sheetTab ? ` · ${topTrack.sheetTab}` : ''}`}
+                        className="font-body text-[15px] text-text-secondary truncate mt-1"
+                      >
                         Song · {topTrack.artistName}
                         {topTrack.sheetTab ? ` · ${topTrack.sheetTab}` : ''}
                       </p>
@@ -243,11 +249,11 @@ export const SearchView: React.FC = () => {
                   </div>
                 </div>
               ) : topArtist ? (
-                <div className="rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-6 flex flex-col gap-4 transition-colors">
+                <div className="rounded-2xl overflow-hidden bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-5 sm:p-6 flex flex-col gap-4 transition-colors">
                   <button
                     type="button"
                     onClick={() => navigate('artist', { id: topArtist.id })}
-                    className="w-24 h-24 rounded-full overflow-hidden border border-white/10 text-left"
+                    className="w-24 h-24 rounded-full overflow-hidden border border-white/10 text-left shrink-0"
                   >
                     <ArtworkImg
                       src={topArtist.avatarUrl}
@@ -255,16 +261,19 @@ export const SearchView: React.FC = () => {
                       className="w-full h-full object-cover"
                     />
                   </button>
-                  <div className="flex items-end justify-between gap-4">
+                  <div className="flex items-end justify-between gap-4 min-w-0">
                     <button
                       type="button"
                       onClick={() => navigate('artist', { id: topArtist.id })}
-                      className="text-left min-w-0"
+                      className="text-left min-w-0 flex-1 overflow-hidden"
                     >
-                      <h3 className="font-headline text-[28px] font-bold text-text-primary truncate">
+                      <h3
+                        title={topArtist.name}
+                        className="font-headline text-[22px] sm:text-[26px] leading-snug font-bold text-text-primary line-clamp-2 break-words"
+                      >
                         {topArtist.name}
                       </h3>
-                      <p className="font-body text-[15px] text-text-secondary truncate">
+                      <p className="font-body text-[15px] text-text-secondary truncate mt-1">
                         Artist · {topArtist.monthlyListeners}
                       </p>
                     </button>
@@ -281,7 +290,7 @@ export const SearchView: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div className="rounded-2xl bg-surface/75 border border-white/10 p-6 text-text-secondary">
+                <div className="rounded-2xl bg-surface/75 border border-white/10 p-6 text-text-secondary break-words">
                   No direct top match for &ldquo;{query}&rdquo;. Try another keyword below.
                 </div>
               )}
@@ -291,12 +300,12 @@ export const SearchView: React.FC = () => {
           <div
             className={`${
               activeTab === 'All' ? 'lg:col-span-7' : 'lg:col-span-12'
-            } flex flex-col gap-4`}
+            } min-w-0 flex flex-col gap-4`}
           >
             <h2 className="font-headline text-[20px] font-semibold text-text-primary">Songs</h2>
-            <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle">
+            <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle overflow-hidden">
               {matchedTracks.length === 0 ? (
-                <p className="p-6 font-body text-[15px] text-text-secondary">
+                <p className="p-6 font-body text-[15px] text-text-secondary break-words">
                   No songs matched &ldquo;{query}&rdquo;.
                 </p>
               ) : (
@@ -305,17 +314,17 @@ export const SearchView: React.FC = () => {
                   return (
                     <div
                       key={track.id}
-                      className={`flex items-center justify-between gap-4 p-4 transition-colors ${
+                      className={`flex items-center justify-between gap-3 sm:gap-4 p-3 sm:p-4 transition-colors overflow-hidden ${
                         active ? 'bg-brand-primary/10' : 'hover:bg-elevated/50'
                       }`}
                     >
-                      <div className="flex items-center gap-4 min-w-0">
+                      <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 overflow-hidden">
                         <ArtworkImg
                           src={track.coverUrl}
                           alt={track.title}
                           className="w-12 h-12 rounded-md object-cover shrink-0"
                         />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1 overflow-hidden">
                           <button
                             type="button"
                             onClick={() =>
@@ -324,18 +333,22 @@ export const SearchView: React.FC = () => {
                                 matchedTracks.map((t) => t.id)
                               )
                             }
-                            className={`font-title text-[16px] font-semibold truncate block text-left ${
+                            title={track.title}
+                            className={`font-title text-[16px] font-semibold truncate block w-full text-left ${
                               active ? 'text-brand-primary' : 'text-text-primary hover:text-brand-primary'
                             }`}
                           >
                             {track.title}
                           </button>
-                          <p className="font-caption text-[13px] text-text-secondary truncate">
+                          <p
+                            title={`${track.artistName} · ${track.sheetTab || track.albumTitle}`}
+                            className="font-caption text-[13px] text-text-secondary truncate"
+                          >
                             {track.artistName} · {track.sheetTab || track.albumTitle}
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-4 shrink-0">
+                      <div className="flex items-center gap-3 sm:gap-4 shrink-0">
                         <span className="font-caption text-[13px] text-text-secondary tabular-nums">
                           {Math.floor(track.durationSec / 60)}:
                           {(track.durationSec % 60).toString().padStart(2, '0')}
@@ -385,14 +398,17 @@ export const SearchView: React.FC = () => {
                 key={a.id}
                 type="button"
                 onClick={() => navigate('artist', { id: a.id })}
-                className="rounded-2xl bg-elevated/65 border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col items-center gap-3 transition-colors"
+                className="min-w-0 overflow-hidden rounded-2xl bg-elevated/65 border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col items-center gap-3 transition-colors"
               >
                 <ArtworkImg
                   src={a.avatarUrl}
                   alt={a.name}
                   className="w-28 h-28 rounded-full object-cover"
                 />
-                <h3 className="font-title text-[16px] font-semibold text-text-primary truncate w-full text-center">
+                <h3
+                  title={a.name}
+                  className="font-title text-[16px] font-semibold text-text-primary truncate w-full text-center"
+                >
                   {a.name}
                 </h3>
                 <p className="font-caption text-[13px] text-text-secondary truncate w-full text-center">
@@ -416,17 +432,23 @@ export const SearchView: React.FC = () => {
                 key={al.id}
                 type="button"
                 onClick={() => navigate('album', { id: al.id })}
-                className="rounded-2xl bg-elevated/65 border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 text-left transition-colors"
+                className="min-w-0 overflow-hidden rounded-2xl bg-elevated/65 border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 text-left transition-colors"
               >
                 <ArtworkImg
                   src={al.coverUrl}
                   alt={al.title}
                   className="aspect-square w-full rounded-xl object-cover"
                 />
-                <h3 className="font-title text-[16px] font-semibold text-text-primary truncate w-full">
+                <h3
+                  title={al.title}
+                  className="font-title text-[16px] font-semibold text-text-primary truncate w-full"
+                >
                   {al.title}
                 </h3>
-                <p className="font-caption text-[13px] text-text-secondary truncate w-full">
+                <p
+                  title={`${al.artistName} · ${al.trackIds.length} tracks`}
+                  className="font-caption text-[13px] text-text-secondary truncate w-full"
+                >
                   {al.artistName} · {al.trackIds.length} tracks
                 </p>
               </button>
@@ -445,17 +467,23 @@ export const SearchView: React.FC = () => {
                 key={pl.id}
                 type="button"
                 onClick={() => navigate('playlist', { id: pl.id })}
-                className="rounded-2xl bg-elevated/65 border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 text-left transition-colors"
+                className="min-w-0 overflow-hidden rounded-2xl bg-elevated/65 border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 text-left transition-colors"
               >
                 <ArtworkImg
                   src={pl.coverUrl}
                   alt={pl.title}
                   className="aspect-square w-full rounded-xl object-cover"
                 />
-                <h3 className="font-title text-[16px] font-semibold text-text-primary truncate w-full">
+                <h3
+                  title={pl.title}
+                  className="font-title text-[16px] font-semibold text-text-primary truncate w-full"
+                >
                   {pl.title}
                 </h3>
-                <p className="font-caption text-[13px] text-text-secondary truncate w-full">
+                <p
+                  title={pl.subtitle || pl.curator}
+                  className="font-caption text-[13px] text-text-secondary truncate w-full"
+                >
                   {pl.subtitle || pl.curator}
                 </p>
               </button>
@@ -506,7 +534,7 @@ export const SearchView: React.FC = () => {
 
       {/* Recent & Quick/Trending Searches */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-6 flex flex-col gap-4">
+        <div className="min-w-0 rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-6 flex flex-col gap-4">
           <h2 className="font-headline text-[20px] font-semibold text-text-primary">
             Recent Searches
           </h2>
@@ -514,12 +542,13 @@ export const SearchView: React.FC = () => {
             {recentSearches.map((term) => (
               <div
                 key={term}
-                className="inline-flex items-center rounded-full bg-elevated border border-white/5 overflow-hidden"
+                className="inline-flex items-center max-w-full rounded-full bg-elevated border border-white/5 overflow-hidden"
               >
                 <button
                   type="button"
                   onClick={() => handleSearchChip(term)}
-                  className="pl-4 pr-2 py-2 text-text-primary hover:text-brand-primary font-caption text-[13px] font-medium"
+                  title={term}
+                  className="pl-4 pr-2 py-2 text-text-primary hover:text-brand-primary font-caption text-[13px] font-medium max-w-[200px] truncate"
                 >
                   {term}
                 </button>
@@ -527,7 +556,7 @@ export const SearchView: React.FC = () => {
                   type="button"
                   onClick={() => removeRecentSearch(term)}
                   aria-label={`Remove ${term} from recent searches`}
-                  className="pr-3 py-2 text-text-secondary hover:text-error"
+                  className="pr-3 py-2 text-text-secondary hover:text-error shrink-0"
                 >
                   <MaterialIcon name="close" className="text-[14px]" />
                 </button>
@@ -536,7 +565,7 @@ export const SearchView: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-6 flex flex-col gap-4">
+        <div className="min-w-0 rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-6 flex flex-col gap-4">
           <h2 className="font-headline text-[20px] font-semibold text-text-primary">
             {hasSheetData ? 'From Your Sheet' : 'Trending Searches'}
           </h2>
@@ -546,7 +575,8 @@ export const SearchView: React.FC = () => {
                 key={term}
                 type="button"
                 onClick={() => handleSearchChip(term)}
-                className={`px-4 py-2 rounded-full font-caption text-[13px] font-medium transition-colors ${
+                title={term}
+                className={`max-w-[220px] truncate px-4 py-2 rounded-full font-caption text-[13px] font-medium transition-colors ${
                   idx === 0
                     ? 'bg-brand-primary/15 text-brand-primary hover:bg-brand-primary/25'
                     : 'bg-elevated text-text-primary hover:bg-elevated/80'

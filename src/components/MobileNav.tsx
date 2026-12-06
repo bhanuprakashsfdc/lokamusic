@@ -56,14 +56,14 @@ export const MobileNavAndMiniPlayer: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('now-playing')}
-          className="flex items-center gap-2.5 min-w-0 flex-1 text-left"
+          className="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden text-left"
         >
           <ArtworkImg
             src={currentTrack.coverUrl}
             alt={currentTrack.title}
             className="w-10 h-10 rounded-lg object-cover shrink-0"
           />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1 overflow-hidden">
             <p className="font-label text-[14px] font-semibold text-text-primary truncate">
               {currentTrack.title}
             </p>

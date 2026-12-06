@@ -138,7 +138,7 @@ export const ExploreView: React.FC = () => {
               key={card.id}
               type="button"
               onClick={() => navigate('playlist', { id: card.id })}
-              className="relative rounded-2xl overflow-hidden h-36 bg-elevated border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col justify-end text-left transition-colors group"
+              className="relative min-w-0 rounded-2xl overflow-hidden h-36 bg-elevated border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col justify-end text-left transition-colors group"
             >
               <ArtworkImg
                 src={card.img}
@@ -146,11 +146,17 @@ export const ExploreView: React.FC = () => {
                 className="absolute inset-0 w-full h-full object-cover opacity-50 group-hover:scale-105 transition-transform duration-300"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/45 to-transparent" />
-              <span className="relative z-10 font-headline text-[20px] font-semibold text-text-primary truncate w-full">
+              <span
+                title={card.title}
+                className="relative z-10 font-headline text-[18px] sm:text-[20px] font-semibold text-text-primary truncate w-full"
+              >
                 {card.title}
               </span>
               {hasSheetData && (
-                <span className="relative z-10 font-caption text-[12px] text-text-secondary truncate w-full">
+                <span
+                  title={card.subtitle}
+                  className="relative z-10 font-caption text-[12px] text-text-secondary truncate w-full"
+                >
                   {card.subtitle}
                 </span>
               )}
@@ -170,21 +176,27 @@ export const ExploreView: React.FC = () => {
               key={chart.id}
               type="button"
               onClick={() => navigate('playlist', { id: chart.id })}
-              className="rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-4 flex items-center gap-4 transition-colors text-left"
+              className="min-w-0 overflow-hidden rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-4 flex items-center gap-4 transition-colors text-left"
             >
               <ArtworkImg
                 src={chart.img}
                 alt={chart.title}
                 className="w-20 h-20 rounded-xl object-cover shrink-0"
               />
-              <div className="min-w-0">
-                <span className="font-caption text-[13px] font-medium text-brand-primary">
+              <div className="min-w-0 flex-1 overflow-hidden">
+                <span className="font-caption text-[13px] font-medium text-brand-primary truncate block">
                   {chart.kicker}
                 </span>
-                <h3 className="font-title text-[16px] font-semibold text-text-primary truncate">
+                <h3
+                  title={chart.title}
+                  className="font-title text-[16px] font-semibold text-text-primary truncate"
+                >
                   {chart.title}
                 </h3>
-                <p className="font-caption text-[13px] text-text-secondary truncate">
+                <p
+                  title={chart.subtitle}
+                  className="font-caption text-[13px] text-text-secondary truncate"
+                >
                   {chart.subtitle}
                 </p>
               </div>
@@ -205,13 +217,14 @@ export const ExploreView: React.FC = () => {
                 key={m}
                 type="button"
                 onClick={() => setActiveMood(m)}
-                className={`px-4 py-2 rounded-full font-label text-[13px] font-semibold min-h-[40px] transition-colors whitespace-nowrap ${
+                title={m}
+                className={`max-w-[200px] px-4 py-2 rounded-full font-label text-[13px] font-semibold min-h-[40px] inline-flex items-center transition-colors ${
                   activeMood === m
                     ? 'bg-brand-primary text-on-brand-primary'
                     : 'bg-elevated/70 border border-white/10 text-text-primary hover:bg-elevated'
                 }`}
               >
-                {m}
+                <span className="truncate">{m}</span>
               </button>
             ))}
           </div>

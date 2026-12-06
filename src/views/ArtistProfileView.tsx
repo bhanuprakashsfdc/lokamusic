@@ -42,20 +42,25 @@ export const ArtistProfileView: React.FC = () => {
           className="absolute inset-0 w-full h-full object-cover object-top"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/90 to-canvas/35" />
-        <div className="relative z-10 flex flex-col gap-2 max-w-2xl">
+        <div className="relative z-10 flex flex-col gap-2 w-full min-w-0 max-w-2xl">
           {artist.verified && (
             <span className="inline-flex w-fit items-center gap-1.5 font-caption text-[13px] font-medium text-brand-primary uppercase tracking-widest">
               <MaterialIcon name="verified" filled className="text-[16px]" />
               <span>Verified Artist</span>
             </span>
           )}
-          <h1 className="font-display text-[32px] lg:text-[56px] leading-tight font-extrabold text-text-primary">
+          <h1
+            title={artist.name}
+            className="font-display text-[28px] sm:text-[36px] lg:text-[48px] leading-tight font-extrabold text-text-primary break-words line-clamp-2"
+          >
             {artist.name}
           </h1>
           <p className="font-body text-[15px] text-text-secondary tabular-nums">
             {artist.monthlyListeners}
           </p>
-          <p className="font-body text-[14px] text-text-secondary/90 max-w-xl">{artist.bio}</p>
+          <p className="font-body text-[14px] text-text-secondary/90 max-w-xl break-words">
+            {artist.bio}
+          </p>
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <button
               type="button"
@@ -83,7 +88,7 @@ export const ArtistProfileView: React.FC = () => {
       {/* Popular Tracks */}
       <section className="flex flex-col gap-4">
         <h2 className="font-headline text-[20px] font-semibold text-text-primary">Popular</h2>
-        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle">
+        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle overflow-hidden">
           {popularTracks.map((track, idx) => (
             <TrackRow
               key={track.id}
@@ -106,17 +111,20 @@ export const ArtistProfileView: React.FC = () => {
               key={al.id}
               type="button"
               onClick={() => navigate('album', { id: al.id })}
-              className="rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 text-left transition-colors"
+              className="min-w-0 overflow-hidden rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 text-left transition-colors"
             >
               <ArtworkImg
                 src={al.coverUrl}
                 alt={al.title}
                 className="aspect-square w-full rounded-xl object-cover"
               />
-              <h3 className="font-title text-[16px] font-semibold text-text-primary truncate w-full">
+              <h3
+                title={al.title}
+                className="font-title text-[16px] font-semibold text-text-primary truncate w-full"
+              >
                 {al.title}
               </h3>
-              <p className="font-caption text-[13px] text-text-secondary">
+              <p className="font-caption text-[13px] text-text-secondary truncate w-full">
                 {al.year} · {al.type}
               </p>
             </button>

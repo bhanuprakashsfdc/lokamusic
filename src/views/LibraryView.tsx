@@ -113,16 +113,16 @@ export const LibraryView: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('liked')}
-            className="rounded-2xl bg-brand-primary/15 border border-brand-primary/40 hover:border-brand-primary p-4 flex flex-col justify-between gap-4 min-h-[220px] text-left transition-colors"
+            className="min-w-0 overflow-hidden rounded-2xl bg-brand-primary/15 border border-brand-primary/40 hover:border-brand-primary p-4 flex flex-col justify-between gap-4 min-h-[220px] text-left transition-colors"
           >
-            <div className="w-12 h-12 rounded-xl bg-brand-primary text-on-brand-primary flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-brand-primary text-on-brand-primary flex items-center justify-center shrink-0">
               <MaterialIcon name="favorite" filled className="text-[24px]" />
             </div>
-            <div>
-              <h3 className="font-headline text-[20px] font-semibold text-text-primary">
+            <div className="min-w-0 w-full">
+              <h3 className="font-headline text-[20px] font-semibold text-text-primary truncate">
                 Liked Songs
               </h3>
-              <p className="font-caption text-[13px] text-text-secondary">
+              <p className="font-caption text-[13px] text-text-secondary truncate">
                 {likedTrackIds.length} tracks · Offline
               </p>
             </div>
@@ -133,16 +133,16 @@ export const LibraryView: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('youtube-library')}
-            className="rounded-2xl bg-elevated/75 border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col justify-between gap-4 min-h-[220px] text-left transition-colors"
+            className="min-w-0 overflow-hidden rounded-2xl bg-elevated/75 border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col justify-between gap-4 min-h-[220px] text-left transition-colors"
           >
-            <div className="w-12 h-12 rounded-xl bg-surface border border-white/10 text-brand-primary flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-surface border border-white/10 text-brand-primary flex items-center justify-center shrink-0">
               <MaterialIcon name="smart_display" filled className="text-[24px]" />
             </div>
-            <div>
-              <h3 className="font-headline text-[20px] font-semibold text-text-primary">
+            <div className="min-w-0 w-full">
+              <h3 className="font-headline text-[20px] font-semibold text-text-primary truncate">
                 YouTube Library
               </h3>
-              <p className="font-caption text-[13px] text-text-secondary">
+              <p className="font-caption text-[13px] text-text-secondary truncate">
                 {youtubeTracks.length} songs · CSV / Sheet Sync
               </p>
             </div>
@@ -155,14 +155,17 @@ export const LibraryView: React.FC = () => {
               key={pl.id}
               type="button"
               onClick={() => navigate('playlist', { id: pl.id })}
-              className="rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 text-left transition-colors"
+              className="min-w-0 overflow-hidden rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 text-left transition-colors"
             >
               <ArtworkImg
                 src={pl.coverUrl}
                 alt={pl.title}
                 className="aspect-square w-full rounded-xl object-cover"
               />
-              <h3 className="font-title text-[16px] font-semibold text-text-primary truncate w-full">
+              <h3
+                title={pl.title}
+                className="font-title text-[16px] font-semibold text-text-primary truncate w-full"
+              >
                 {pl.title}
               </h3>
               <p className="font-caption text-[13px] text-text-secondary truncate w-full">
@@ -177,17 +180,23 @@ export const LibraryView: React.FC = () => {
               key={al.id}
               type="button"
               onClick={() => navigate('album', { id: al.id })}
-              className="rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 text-left transition-colors"
+              className="min-w-0 overflow-hidden rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 text-left transition-colors"
             >
               <ArtworkImg
                 src={al.coverUrl}
                 alt={al.title}
                 className="aspect-square w-full rounded-xl object-cover"
               />
-              <h3 className="font-title text-[16px] font-semibold text-text-primary truncate w-full">
+              <h3
+                title={al.title}
+                className="font-title text-[16px] font-semibold text-text-primary truncate w-full"
+              >
                 {al.title}
               </h3>
-              <p className="font-caption text-[13px] text-text-secondary truncate w-full">
+              <p
+                title={`Album · ${al.artistName}`}
+                className="font-caption text-[13px] text-text-secondary truncate w-full"
+              >
                 Album · {al.artistName}
               </p>
             </button>
@@ -199,14 +208,17 @@ export const LibraryView: React.FC = () => {
               key={al.id}
               type="button"
               onClick={() => navigate('album', { id: al.id })}
-              className="rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 text-left transition-colors"
+              className="min-w-0 overflow-hidden rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 text-left transition-colors"
             >
               <ArtworkImg
                 src={al.coverUrl}
                 alt={al.title}
                 className="aspect-square w-full rounded-xl object-cover"
               />
-              <h3 className="font-title text-[16px] font-semibold text-text-primary truncate w-full">
+              <h3
+                title={al.title}
+                className="font-title text-[16px] font-semibold text-text-primary truncate w-full"
+              >
                 {al.title}
               </h3>
               <p className="font-caption text-[13px] text-success truncate w-full">
@@ -221,14 +233,17 @@ export const LibraryView: React.FC = () => {
               key={ar.id}
               type="button"
               onClick={() => navigate('artist', { id: ar.id })}
-              className="rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 text-center transition-colors"
+              className="min-w-0 overflow-hidden rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-4 flex flex-col gap-2 text-center transition-colors"
             >
               <ArtworkImg
                 src={ar.avatarUrl}
                 alt={ar.name}
                 className="aspect-square w-full rounded-full object-cover"
               />
-              <h3 className="font-title text-[16px] font-semibold text-text-primary truncate w-full">
+              <h3
+                title={ar.name}
+                className="font-title text-[16px] font-semibold text-text-primary truncate w-full"
+              >
                 {ar.name}
               </h3>
               <p className="font-caption text-[13px] text-text-secondary truncate w-full">

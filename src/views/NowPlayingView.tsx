@@ -74,13 +74,13 @@ export const NowPlayingView: React.FC = () => {
           type="button"
           onClick={goBack}
           aria-label="Minimize player"
-          className="w-11 h-11 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 flex items-center justify-center text-text-primary hover:bg-elevated transition-colors"
+          className="w-11 h-11 shrink-0 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 flex items-center justify-center text-text-primary hover:bg-elevated transition-colors"
         >
           <MaterialIcon name="keyboard_arrow_down" className="text-[22px]" />
         </button>
 
-        <div className="text-center min-w-0">
-          <p className="font-caption text-[12px] font-medium text-text-secondary uppercase tracking-widest">
+        <div className="text-center min-w-0 flex-1 overflow-hidden px-1">
+          <p className="font-caption text-[12px] font-medium text-text-secondary uppercase tracking-widest truncate">
             {currentTrack.source === 'youtube' ? 'Playing from YouTube Library' : 'Playing from Album'}
           </p>
           <button
@@ -90,13 +90,14 @@ export const NowPlayingView: React.FC = () => {
                 ? navigate('youtube-library')
                 : navigate('album', { id: currentTrack.albumId })
             }
-            className="font-label text-[14px] font-semibold text-text-primary hover:text-brand-primary truncate max-w-[240px] sm:max-w-none"
+            title={currentTrack.albumTitle}
+            className="font-label text-[14px] font-semibold text-text-primary hover:text-brand-primary truncate max-w-[200px] sm:max-w-[420px] block mx-auto"
           >
             {currentTrack.albumTitle}
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <span className="hidden sm:inline-block font-caption text-[13px] font-medium text-brand-primary px-3 py-1.5 rounded-full bg-elevated/70 border border-white/10">
             {currentTrack.source === 'youtube'
               ? 'YouTube Stream'
@@ -129,16 +130,20 @@ export const NowPlayingView: React.FC = () => {
         </div>
 
         {/* Right: Track Metadata, Controls & Lyrics Preview */}
-        <div className="lg:col-span-6 flex flex-col gap-6">
+        <div className="lg:col-span-6 min-w-0 flex flex-col gap-6">
           <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h1 className="font-headline text-[28px] font-bold text-text-primary truncate">
+            <div className="min-w-0 flex-1 overflow-hidden">
+              <h1
+                title={currentTrack.title}
+                className="font-headline text-[24px] sm:text-[28px] leading-snug font-bold text-text-primary line-clamp-2 break-words"
+              >
                 {currentTrack.title}
               </h1>
               <button
                 type="button"
                 onClick={() => navigate('artist', { id: currentTrack.artistId })}
-                className="font-headline text-[20px] font-semibold text-text-secondary hover:text-brand-primary transition-colors text-left"
+                title={currentTrack.artistName}
+                className="font-headline text-[18px] sm:text-[20px] font-semibold text-text-secondary hover:text-brand-primary transition-colors text-left truncate block w-full max-w-full mt-0.5"
               >
                 {currentTrack.artistName}
               </button>
@@ -255,21 +260,23 @@ export const NowPlayingView: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('lyrics')}
-            className="rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-6 flex flex-col gap-2 text-left transition-colors"
+            className="w-full min-w-0 overflow-hidden rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-6 flex flex-col gap-2 text-left transition-colors"
           >
-            <div className="flex items-center justify-between w-full">
+            <div className="flex items-center justify-between w-full gap-2">
               <span className="font-label text-[14px] font-semibold text-brand-primary">
                 Lyrics Preview
               </span>
-              <MaterialIcon name="open_in_full" className="text-[18px] text-text-secondary" />
+              <MaterialIcon name="open_in_full" className="text-[18px] text-text-secondary shrink-0" />
             </div>
             {activeLyric && (
-              <p className="font-headline text-[20px] font-semibold text-text-primary">
+              <p className="font-headline text-[18px] sm:text-[20px] font-semibold text-text-primary break-words line-clamp-2 w-full">
                 {activeLyric.en}
               </p>
             )}
             {nextLyric && (
-              <p className="font-body text-[15px] text-text-secondary">{nextLyric.en}</p>
+              <p className="font-body text-[15px] text-text-secondary break-words line-clamp-2 w-full">
+                {nextLyric.en}
+              </p>
             )}
           </button>
         </div>
@@ -280,10 +287,10 @@ export const NowPlayingView: React.FC = () => {
         <button
           type="button"
           onClick={() => setDeviceModalOpen(true)}
-          className="flex items-center gap-2 text-success hover:brightness-110 transition"
+          className="flex items-center gap-2 text-success hover:brightness-110 transition min-w-0 max-w-full"
         >
-          <MaterialIcon name={activeDevice.icon} className="text-[20px]" />
-          <span className="font-caption text-[13px] font-medium">
+          <MaterialIcon name={activeDevice.icon} className="text-[20px] shrink-0" />
+          <span className="font-caption text-[13px] font-medium truncate max-w-[260px]">
             {activeDevice.name} · {activeDevice.protocol}
           </span>
         </button>

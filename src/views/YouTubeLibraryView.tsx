@@ -242,27 +242,32 @@ export const YouTubeLibraryView: React.FC = () => {
 
       {/* Spreadsheet KPI Row */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-5 flex flex-col gap-1">
-          <span className="font-caption text-[13px] text-text-secondary">Total Songs</span>
-          <span className="font-headline text-[28px] font-bold text-brand-primary tabular-nums">
+        <div className="min-w-0 overflow-hidden rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-5 flex flex-col gap-1">
+          <span className="font-caption text-[13px] text-text-secondary truncate">Total Songs</span>
+          <span className="font-headline text-[28px] font-bold text-brand-primary tabular-nums truncate">
             {stats.totalSongs}
           </span>
         </div>
-        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-5 flex flex-col gap-1">
-          <span className="font-caption text-[13px] text-text-secondary">Unique Artists</span>
-          <span className="font-headline text-[28px] font-bold text-text-primary tabular-nums">
+        <div className="min-w-0 overflow-hidden rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-5 flex flex-col gap-1">
+          <span className="font-caption text-[13px] text-text-secondary truncate">
+            Unique Artists
+          </span>
+          <span className="font-headline text-[28px] font-bold text-text-primary tabular-nums truncate">
             {stats.uniqueArtists}
           </span>
         </div>
-        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-5 flex flex-col gap-1">
-          <span className="font-caption text-[13px] text-text-secondary">Favorites</span>
-          <span className="font-headline text-[28px] font-bold text-text-primary tabular-nums">
+        <div className="min-w-0 overflow-hidden rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-5 flex flex-col gap-1">
+          <span className="font-caption text-[13px] text-text-secondary truncate">Favorites</span>
+          <span className="font-headline text-[28px] font-bold text-text-primary tabular-nums truncate">
             {stats.favorites}
           </span>
         </div>
-        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-5 flex flex-col gap-1">
-          <span className="font-caption text-[13px] text-text-secondary">Top Genre</span>
-          <span className="font-headline text-[28px] font-bold text-text-primary truncate">
+        <div className="min-w-0 overflow-hidden rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-5 flex flex-col gap-1">
+          <span className="font-caption text-[13px] text-text-secondary truncate">Top Genre</span>
+          <span
+            title={stats.topGenre}
+            className="font-headline text-[24px] sm:text-[28px] font-bold text-text-primary truncate"
+          >
             {stats.topGenre}
           </span>
         </div>
@@ -354,11 +359,11 @@ export const YouTubeLibraryView: React.FC = () => {
         </form>
 
         {syncError && (
-          <p className="font-caption text-[13px] text-warning">{syncError}</p>
+          <p className="font-caption text-[13px] text-warning break-words">{syncError}</p>
         )}
 
         {lastSyncInfo && !syncError && (
-          <p className="font-caption text-[13px] text-text-secondary">
+          <p className="font-caption text-[13px] text-text-secondary break-words">
             {lastSyncInfo.isTemplateEmpty
               ? `Scanned ${lastSyncInfo.sourceLabel}${lastSyncInfo.tabCount && lastSyncInfo.tabCount > 1 ? ` (${lastSyncInfo.tabCount} sheets)` : ''} at ${lastSyncInfo.syncedAt} — 0 song rows found yet.`
               : `Loaded ${lastSyncInfo.tracksImported} song${lastSyncInfo.tracksImported === 1 ? '' : 's'}${lastSyncInfo.tabCount && lastSyncInfo.tabCount > 1 ? ` from ${lastSyncInfo.tabCount} sheets in` : ' from'} ${lastSyncInfo.sourceLabel} at ${lastSyncInfo.syncedAt}.`}
@@ -386,13 +391,15 @@ export const YouTubeLibraryView: React.FC = () => {
                 key={tab.gid}
                 type="button"
                 onClick={() => setSelectedTab(tab.name)}
-                className={`px-3.5 py-1.5 rounded-full font-label text-[12px] font-semibold transition-colors whitespace-nowrap ${
+                title={`${tab.name} · ${tab.songCount}`}
+                className={`max-w-[220px] inline-flex items-center px-3.5 py-1.5 rounded-full font-label text-[12px] font-semibold transition-colors ${
                   selectedTab === tab.name
                     ? 'bg-brand-primary text-on-brand-primary'
                     : 'bg-surface/80 border border-white/10 text-text-primary hover:bg-surface'
                 }`}
               >
-                {tab.name} · {tab.songCount}
+                <span className="truncate">{tab.name}</span>
+                <span className="shrink-0 ml-1">· {tab.songCount}</span>
               </button>
             ))}
           </div>
@@ -419,13 +426,15 @@ export const YouTubeLibraryView: React.FC = () => {
                 key={g}
                 type="button"
                 onClick={() => setSelectedGenre(g)}
-                className={`px-4 py-2 rounded-full font-label text-[13px] font-semibold min-h-[40px] transition-colors whitespace-nowrap ${
+                title={`${g} · ${stats.genreCounts[g] ?? 0}`}
+                className={`max-w-[220px] inline-flex items-center px-4 py-2 rounded-full font-label text-[13px] font-semibold min-h-[40px] transition-colors ${
                   selectedGenre === g
                     ? 'bg-brand-primary text-on-brand-primary'
                     : 'bg-elevated/70 border border-white/10 text-text-primary hover:bg-elevated'
                 }`}
               >
-                {g} · {stats.genreCounts[g] ?? 0}
+                <span className="truncate">{g}</span>
+                <span className="shrink-0 ml-1">· {stats.genreCounts[g] ?? 0}</span>
               </button>
             ))}
           </div>
@@ -481,11 +490,11 @@ export const YouTubeLibraryView: React.FC = () => {
               return (
                 <div
                   key={track.id}
-                  className={`flex items-center justify-between gap-4 p-4 transition-colors ${
+                  className={`flex items-center justify-between gap-2 sm:gap-4 p-3 sm:p-4 transition-colors overflow-hidden ${
                     active ? 'bg-brand-primary/10' : 'hover:bg-elevated/50'
                   }`}
                 >
-                  <div className="flex items-center gap-4 min-w-0 flex-1">
+                  <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 overflow-hidden">
                     <button
                       type="button"
                       onClick={() =>
@@ -512,7 +521,7 @@ export const YouTubeLibraryView: React.FC = () => {
                       className="w-12 h-12 rounded-lg object-cover shrink-0 border border-white/10"
                     />
 
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 overflow-hidden">
                       <button
                         type="button"
                         onClick={() =>
@@ -521,13 +530,17 @@ export const YouTubeLibraryView: React.FC = () => {
                             filteredTracks.map((t) => t.id)
                           )
                         }
+                        title={track.title}
                         className={`font-title text-[16px] font-semibold truncate block text-left w-full ${
                           active ? 'text-brand-primary' : 'text-text-primary hover:text-brand-primary'
                         }`}
                       >
                         {idx + 1}. {track.title}
                       </button>
-                      <p className="font-caption text-[13px] text-text-secondary truncate">
+                      <p
+                        title={`${track.artistName} · ${track.genre}${track.sheetTab ? ` · ${track.sheetTab}` : ''}${track.moods[0] ? ` · ${track.moods[0]}` : ''}${track.notes ? ` · ${track.notes}` : ''}`}
+                        className="font-caption text-[13px] text-text-secondary truncate"
+                      >
                         {track.artistName} · {track.genre}
                         {track.sheetTab ? ` · ${track.sheetTab}` : ''}
                         {track.moods[0] ? ` · ${track.moods[0]}` : ''}
@@ -536,7 +549,7 @@ export const YouTubeLibraryView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1 sm:gap-2 shrink-0">
                     {track.youtubeVideoId && (
                       <span className="hidden md:inline font-mono text-[12px] text-text-muted tabular-nums">
                         {track.youtubeVideoId}
