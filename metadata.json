@@ -1,0 +1,6 @@
+{
+  "name": "LOKA",
+  "description": "Discover music that moves with you across global and Indian soundscapes with lossless spatial audio, synchronized lyrics, and curated mixes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

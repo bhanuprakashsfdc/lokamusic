@@ -1,0 +1,129 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-brand-primary: #F26419;
+  --color-on-brand-primary: #0D0E11;
+  --color-brand-hover: #FF772E;
+  --color-on-brand-hover: #0D0E11;
+  --color-canvas: #0D0E11;
+  --color-on-canvas: #F8FAFC;
+  --color-surface: #171A21;
+  --color-on-surface: #F8FAFC;
+  --color-elevated: #1F232D;
+  --color-on-elevated: #F8FAFC;
+  --color-border-subtle: #262A34;
+  --color-text-primary: #F8FAFC;
+  --color-text-secondary: #A1A8B8;
+  --color-text-muted: #7E8696;
+  --color-success: #22C55E;
+  --color-on-success: #0D0E11;
+  --color-warning: #F59E0B;
+  --color-on-warning: #0D0E11;
+  --color-error: #EF4444;
+  --color-on-error: #0D0E11;
+
+  --font-display: "Plus Jakarta Sans", sans-serif;
+  --font-headline: "Plus Jakarta Sans", sans-serif;
+  --font-title: "Plus Jakarta Sans", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --font-label: "Inter", sans-serif;
+  --font-caption: "Inter", sans-serif;
+
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 48px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #0D0E11;
+    color: #F8FAFC;
+    font-family: "Inter", sans-serif;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  user-select: none;
+}
+
+.material-symbols-filled {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #262A34;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #383e4d;
+}
+
+/* Range slider styling for progress and volume */
+input[type="range"].loka-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].loka-range:focus {
+  outline: none;
+}
+
+/* Equalizer animation for active track */
+@keyframes eq-bar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-eq-1 {
+  animation: eq-bar 0.75s ease-in-out infinite;
+  transform-origin: bottom;
+}
+.animate-eq-2 {
+  animation: eq-bar 0.55s ease-in-out infinite 0.15s;
+  transform-origin: bottom;
+}
+.animate-eq-3 {
+  animation: eq-bar 0.9s ease-in-out infinite 0.3s;
+  transform-origin: bottom;
+}

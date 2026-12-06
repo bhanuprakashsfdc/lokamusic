@@ -1,0 +1,190 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile — LOKA</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="d3324f753fe3a473===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-primary': '#F26419',
+        'on-brand-primary': '#0D0E11',
+        'brand-hover': '#FF772E',
+        'on-brand-hover': '#0D0E11',
+        'canvas': '#0D0E11',
+        'on-canvas': '#F8FAFC',
+        'surface': '#171A21',
+        'on-surface': '#F8FAFC',
+        'elevated': '#1F232D',
+        'on-elevated': '#F8FAFC',
+        'border-subtle': '#262A34',
+        'text-primary': '#F8FAFC',
+        'text-secondary': '#A1A8B8',
+        'text-muted': '#7E8696',
+        'success': '#22C55E',
+        'on-success': '#0D0E11',
+        'warning': '#F59E0B',
+        'on-warning': '#0D0E11',
+        'error': '#EF4444',
+        'on-error': '#0D0E11',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['64px', { lineHeight: '66px', letterSpacing: '-2.24px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.96px', fontWeight: '800' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'caption': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-mobile': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'micro': '180ms',
+        'surface-enter': '300ms',
+        'surface-exit': '200ms',
+      },
+      transitionDelay: {
+        'micro': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'micro': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-canvas text-text-primary font-body min-h-screen relative overflow-x-hidden">
+  <div class="relative z-10 flex min-h-screen w-full">
+    <aside class="hidden lg:flex flex-col w-64 shrink-0 p-md min-h-screen">
+      <div class="sticky top-4 rounded-lg bg-surface/75 backdrop-blur-xl border border-white/10 p-md flex flex-col justify-between gap-lg min-h-[calc(100vh-120px)]">
+        <div class="flex flex-col gap-lg">
+          <div class="flex items-center gap-sm px-sm">
+            <div class="w-9 h-9 rounded-full bg-brand-primary flex items-center justify-center text-on-brand-primary"><span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">graphic_eq</span></div>
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary tracking-tight">LOKA</span>
+          </div>
+          <nav aria-label="Primary">
+            <ul class="flex flex-col gap-xs">
+              <li><a href="../home/Home.html" class="flex items-center gap-3 px-md py-2.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-elevated/60 font-label min-h-[44px]"><span class="material-symbols-outlined text-[20px]">home</span><span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Home</span></a></li>
+              <li><a href="../explore/Explore.html" class="flex items-center gap-3 px-md py-2.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-elevated/60 font-label min-h-[44px]"><span class="material-symbols-outlined text-[20px]">explore</span><span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Explore</span></a></li>
+              <li><a href="../search/Search.html" class="flex items-center gap-3 px-md py-2.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-elevated/60 font-label min-h-[44px]"><span class="material-symbols-outlined text-[20px]">search</span><span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Search</span></a></li>
+              <li><a href="../library/Library.html" class="flex items-center gap-3 px-md py-2.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-elevated/60 font-label min-h-[44px]"><span class="material-symbols-outlined text-[20px]">library_music</span><span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Your Library</span></a></li>
+            </ul>
+          </nav>
+        </div>
+        <a href="../settings/Settings.html" class="flex items-center gap-3 p-sm rounded-md bg-elevated/60 border border-white/5 text-text-secondary hover:text-text-primary">
+          <span class="material-symbols-outlined text-[20px]">settings</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Settings</span>
+        </a>
+      </div>
+    </aside>
+
+    <main class="flex-1 min-w-0 px-md lg:px-xl py-lg pb-32 max-w-[1280px] mx-auto flex flex-col gap-xl">
+      <header class="rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 p-xl flex flex-col sm:flex-row items-center gap-lg">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrA01LsW_ZJpbIhcrW3RiSHHS7PWKZCVEWnLHH8eRJFWea8DwBQL0OQPXpP5sgjViRRg7K78o12T1BWFIakN9SrRuPMDfdmIqb14JNNdqHDhdFIvevMlLnjnE1QnnnKe9uya1g_8oAxxuc0dRH1ygfpVbkNjd_L-wcLtVu0HNtCHuqd99vv5g0WFx_qh4cR8yjF1ntyXSw0lFqsCMw-ElQ3SGVgXdMMSmRlB-3lqspG-2asIgsWlukUnKg" alt="Aarav Mehta" class="w-32 h-32 rounded-full object-cover border-2 border-brand-primary shrink-0" data-stitch-original-src="5419df63c85c7a98===../../images/avatar_listener.jpg">
+        <div class="flex flex-col gap-xs text-center sm:text-left flex-1">
+          <span data-design-text-token="caption" class="font-caption text-caption text-brand-primary uppercase tracking-widest">LOKA Hi-Fi Member</span>
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">Aarav Mehta</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary">@aarav.beats · 18 Public Playlists · 42 Following</p>
+        </div>
+        <a href="../settings/Settings.html" class="px-lg py-3 rounded-full bg-surface/80 border border-white/10 text-text-primary font-label min-h-[44px] inline-flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[18px]">settings</span>
+          <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Account Settings</span>
+        </a>
+      </header>
+
+      <!-- Listening Stats -->
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-md">
+        <div class="rounded-xl bg-surface/75 backdrop-blur-xl border border-white/10 p-lg flex flex-col gap-xs">
+          <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Minutes Streamed (Month)</span>
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-brand-primary tabular-nums">4,820</span>
+        </div>
+        <div class="rounded-xl bg-surface/75 backdrop-blur-xl border border-white/10 p-lg flex flex-col gap-xs">
+          <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Top Genre</span>
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">Indian Indie &amp; Lo-Fi</span>
+        </div>
+        <div class="rounded-xl bg-surface/75 backdrop-blur-xl border border-white/10 p-lg flex flex-col gap-xs">
+          <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Liked Tracks</span>
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary tabular-nums">148</span>
+        </div>
+      </section>
+
+      <!-- Favorite Artists -->
+      <section class="flex flex-col gap-md">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Top Artists This Month</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-md">
+          <a href="../artist-profile/ArtistProfile.html" class="rounded-xl bg-elevated/65 border border-white/10 p-md flex flex-col items-center gap-sm">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCF6a-b8FL64hQVBeNh34keH10snzw6SLxk_mpxoQ6tPfyOg2yvwPaEjbzo9_r7QIqY0QJw6dL2y1GzzFjxGVnYrAwQxd7WlZr9XlVsp3IdP2T_muGH33-fRNpBPKBRfodvDYEsc5AFcSpQvpmKEmNBhkbwEM9TZO94U6376Yg0xqcnIKtudsDCihzd4l9n6dwlkGl2wEiIgcMPzIckizXsf48dR3uZmJXoQCxfktmscmOeZQLBZ9B1Mgj8NQ" alt="Arjun Verma" class="w-28 h-28 rounded-full object-cover" data-stitch-original-src="b75068933a10ded9===../../images/artist_arjun_verma.jpg">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-text-primary">Arjun Verma</h3>
+          </a>
+          <a href="../artist-profile/ArtistProfile.html" class="rounded-xl bg-elevated/65 border border-white/10 p-md flex flex-col items-center gap-sm">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCCBBJGRlBT6oY-s0E_qZ_ux4BZbIobiGfotWXevOmQ7spnO-H0k-HwXHYiQx5mq50Q7NZoVOvtmewM3eFFNNzSjDfPAtnqqIcA7aeWDvb__jKDIkQpB1bTwsRm6bsZ4wi55vGlkDOEe2BKERPuesmRzMujMPCjY9zRAjkZxy0C6sN1Y-0z41QH2Jqc6nNkM9Zy312qf2bD4odcHOGeagiMRg1VXoiSxWjUf7elE_LtYf1DNTh8OMDeF2qg" alt="Ananya Rao" class="w-28 h-28 rounded-full object-cover" data-stitch-original-src="47a480bbe89d7cf1===../../images/artist_ananya_rao.jpg">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-text-primary">Ananya Rao</h3>
+          </a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="fixed bottom-4 left-4 right-4 z-40 max-w-[1380px] mx-auto rounded-xl bg-surface/90 backdrop-blur-2xl border border-white/10 px-lg py-3 flex items-center justify-between gap-md shadow-2xl">
+    <div class="flex items-center gap-md min-w-0 w-1/4">
+      <a href="../now-playing/NowPlaying.html"><img src="https://lh3.googleusercontent.com/aida/ALJJyrCgBdSo4Hw51Odk7cU0TJPG-wMfX-uUOpMI1UCPRLxQMjPIqWCedhPVfKcpzmd8gnyj3z78kS3Bd1xN81sT2a-BSuUY-tXB7Upb6fL36xT3t1DpLe3yh-kgDzxiWZPWqlU1v5LjCeQqjOpUGHVnpfj2p4-32dJaBjvQQNxjhpHbEhNfZneYHXgeE7U0qyIEDIQwTWplcOlONs4m5fgJ6rzEIbA0safGfLR9cnlHGpc0drn4C0_chGYhtXR-5ybCCQ" alt="Midnight Echoes" class="w-12 h-12 rounded-sm object-cover border border-white/10" data-stitch-original-src="38898c1ccc173254===../../images/album_midnight_echoes.jpg"></a>
+      <div class="min-w-0"><a href="../now-playing/NowPlaying.html" data-design-text-token="title-md" class="font-title text-title-md text-text-primary truncate block">Midnight Echoes</a><a href="../artist-profile/ArtistProfile.html" data-design-text-token="caption" class="font-caption text-caption text-text-secondary truncate block">Arjun Verma</a></div>
+    </div>
+    <div class="flex flex-col items-center gap-xs flex-1 max-w-xl">
+      <div class="flex items-center gap-md">
+        <button type="button" aria-label="Previous" class="text-text-primary p-1.5"><span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;">skip_previous</span></button>
+        <button type="button" aria-label="Pause" class="w-10 h-10 rounded-full bg-brand-primary text-on-brand-primary flex items-center justify-center"><span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">pause</span></button>
+        <button type="button" aria-label="Next" class="text-text-primary p-1.5"><span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;">skip_next</span></button>
+      </div>
+      <div class="w-full flex items-center gap-sm">
+        <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary tabular-nums">2:14</span>
+        <div class="flex-1 h-1.5 rounded-full bg-border-subtle overflow-hidden"><div class="h-full w-3/5 rounded-full bg-brand-primary"></div></div>
+        <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary tabular-nums">3:42</span>
+      </div>
+    </div>
+    <div class="hidden md:flex items-center justify-end gap-sm w-1/4">
+      <a href="../lyrics/Lyrics.html" aria-label="Lyrics" class="text-text-secondary hover:text-text-primary p-2"><span class="material-symbols-outlined text-[20px]">lyrics</span></a>
+    </div>
+  </footer>
+
+
+</body></html>

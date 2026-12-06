@@ -1,0 +1,158 @@
+import React from 'react';
+import { useLoka } from '../context/LokaContext';
+import { formatTime } from '../data/catalog';
+import { Track } from '../types/music';
+import { ArtworkImg } from './ArtworkImg';
+import { MaterialIcon } from './MaterialIcon';
+
+interface TrackRowProps {
+  track: Track;
+  index: number;
+  queueContext?: string[];
+  showArtwork?: boolean;
+  showPlays?: boolean;
+  subtitleMode?: 'artist' | 'artist-album';
+}
+
+export const TrackRow: React.FC<TrackRowProps> = ({
+  track,
+  index,
+  queueContext,
+  showArtwork = true,
+  showPlays = false,
+  subtitleMode = 'artist-album',
+}) => {
+  const {
+    currentTrack,
+    isPlaying,
+    playTrack,
+    togglePlayPause,
+    likedTrackIds,
+    toggleLikeTrack,
+    addToQueue,
+    navigate,
+  } = useLoka();
+
+  const isActive = currentTrack.id === track.id;
+  const isLiked = likedTrackIds.includes(track.id);
+
+  const handleRowClick = () => {
+    if (isActive) {
+      togglePlayPause();
+    } else {
+      playTrack(track.id, queueContext);
+    }
+  };
+
+  return (
+    <div
+      className={`group flex items-center justify-between gap-4 p-4 transition-colors duration-180 ${
+        isActive ? 'bg-brand-primary/10' : 'hover:bg-elevated/50'
+      }`}
+    >
+      <div className="flex items-center gap-4 min-w-0 flex-1">
+        <button
+          type="button"
+          onClick={handleRowClick}
+          aria-label={isActive && isPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
+          className="w-6 text-center shrink-0 flex items-center justify-center"
+        >
+          {isActive ? (
+            <MaterialIcon name="equalizer" className="text-[20px] text-brand-primary" />
+          ) : (
+            <>
+              <span className="font-caption text-[13px] text-text-secondary tabular-nums group-hover:hidden">
+                {index + 1}
+              </span>
+              <MaterialIcon
+                name="play_arrow"
+                filled
+                className="text-[20px] text-brand-primary hidden group-hover:inline-block"
+              />
+            </>
+          )}
+        </button>
+
+        {showArtwork && (
+          <button
+            type="button"
+            onClick={handleRowClick}
+            className="shrink-0 rounded-md overflow-hidden"
+            aria-label={`Play ${track.title}`}
+          >
+            <ArtworkImg
+              src={track.coverUrl}
+              alt={track.title}
+              className="w-12 h-12 rounded-md object-cover"
+            />
+          </button>
+        )}
+
+        <div className="min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={handleRowClick}
+            className={`font-title text-[16px] font-semibold truncate block text-left w-full ${
+              isActive ? 'text-brand-primary' : 'text-text-primary hover:text-brand-primary'
+            }`}
+          >
+            {track.title}
+          </button>
+          <p className="font-caption text-[13px] text-text-secondary truncate">
+            <button
+              type="button"
+              onClick={() => navigate('artist', { id: track.artistId })}
+              className="hover:text-text-primary hover:underline"
+            >
+              {track.artistName}
+            </button>
+            {subtitleMode === 'artist-album' && (
+              <>
+                <span aria-hidden="true"> · </span>
+                <button
+                  type="button"
+                  onClick={() => navigate('album', { id: track.albumId })}
+                  className="hover:text-text-primary hover:underline"
+                >
+                  {track.albumTitle}
+                </button>
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-4 shrink-0">
+        {showPlays && (
+          <span className="font-caption text-[13px] text-text-secondary tabular-nums hidden sm:inline">
+            {track.plays}
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => addToQueue(track.id)}
+          aria-label={`Add ${track.title} to queue`}
+          title="Add to queue"
+          className="text-text-secondary hover:text-text-primary p-1.5 rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+        >
+          <MaterialIcon name="playlist_add" className="text-[20px]" />
+        </button>
+        <button
+          type="button"
+          onClick={() => toggleLikeTrack(track.id)}
+          aria-label={isLiked ? `Unlike ${track.title}` : `Like ${track.title}`}
+          className={`p-1.5 rounded-full transition-colors ${
+            isLiked
+              ? 'text-brand-primary'
+              : 'text-text-secondary hover:text-text-primary opacity-60 group-hover:opacity-100'
+          }`}
+        >
+          <MaterialIcon name="favorite" filled={isLiked} className="text-[20px]" />
+        </button>
+        <span className="font-caption text-[13px] text-text-secondary tabular-nums w-10 text-right">
+          {formatTime(track.durationSec)}
+        </span>
+      </div>
+    </div>
+  );
+};

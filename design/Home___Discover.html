@@ -1,0 +1,477 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home / Discover — LOKA</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="d3324f753fe3a473===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-primary': '#F26419',
+        'on-brand-primary': '#0D0E11',
+        'brand-hover': '#FF772E',
+        'on-brand-hover': '#0D0E11',
+        'canvas': '#0D0E11',
+        'on-canvas': '#F8FAFC',
+        'surface': '#171A21',
+        'on-surface': '#F8FAFC',
+        'elevated': '#1F232D',
+        'on-elevated': '#F8FAFC',
+        'border-subtle': '#262A34',
+        'text-primary': '#F8FAFC',
+        'text-secondary': '#A1A8B8',
+        'text-muted': '#7E8696',
+        'success': '#22C55E',
+        'on-success': '#0D0E11',
+        'warning': '#F59E0B',
+        'on-warning': '#0D0E11',
+        'error': '#EF4444',
+        'on-error': '#0D0E11',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['64px', { lineHeight: '66px', letterSpacing: '-2.24px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '34px', letterSpacing: '-0.96px', fontWeight: '800' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.56px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'caption': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-mobile': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'micro': '180ms',
+        'surface-enter': '300ms',
+        'surface-exit': '200ms',
+      },
+      transitionDelay: {
+        'micro': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'micro': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-canvas text-text-primary font-body min-h-screen relative overflow-x-hidden">
+  <!-- Ambient warm lighting -->
+  <div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
+    <div class="absolute -top-40 -left-24 w-96 h-96 rounded-full bg-brand-primary/10 blur-3xl"></div>
+    <div class="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-brand-primary/5 blur-3xl"></div>
+  </div>
+
+  <div class="relative z-10 flex min-h-screen w-full">
+    <!-- Left Navigation Rail -->
+    <aside class="hidden lg:flex flex-col w-64 shrink-0 p-md min-h-screen">
+      <div class="sticky top-4 rounded-lg bg-surface/75 backdrop-blur-xl border border-white/10 p-md flex flex-col justify-between gap-lg min-h-[calc(100vh-120px)]">
+        <div class="flex flex-col gap-lg">
+          <!-- Brand -->
+          <div class="flex items-center gap-sm px-sm">
+            <div class="w-9 h-9 rounded-full bg-brand-primary flex items-center justify-center text-on-brand-primary">
+              <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">graphic_eq</span>
+            </div>
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary tracking-tight">LOKA</span>
+          </div>
+
+          <!-- Primary Nav -->
+          <nav aria-label="Primary">
+            <ul data-component-id="list-interactive" data-component-type="list" data-component-variant="interactive" class="flex flex-col gap-xs">
+              <li>
+                <a href="../home/Home.html" aria-current="page" class="flex items-center gap-3 px-md py-2.5 rounded-md bg-brand-primary/15 text-brand-primary font-label min-h-[44px]">
+                  <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">home</span>
+                  <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Home</span>
+                </a>
+              </li>
+              <li>
+                <a href="../explore/Explore.html" class="flex items-center gap-3 px-md py-2.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-elevated/60 font-label transition-colors duration-micro min-h-[44px]">
+                  <span class="material-symbols-outlined text-[20px]">explore</span>
+                  <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Explore</span>
+                </a>
+              </li>
+              <li>
+                <a href="../search/Search.html" class="flex items-center gap-3 px-md py-2.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-elevated/60 font-label transition-colors duration-micro min-h-[44px]">
+                  <span class="material-symbols-outlined text-[20px]">search</span>
+                  <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Search</span>
+                </a>
+              </li>
+              <li>
+                <a href="../library/Library.html" class="flex items-center gap-3 px-md py-2.5 rounded-md text-text-secondary hover:text-text-primary hover:bg-elevated/60 font-label transition-colors duration-micro min-h-[44px]">
+                  <span class="material-symbols-outlined text-[20px]">library_music</span>
+                  <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Your Library</span>
+                </a>
+              </li>
+            </ul>
+          </nav>
+
+          <!-- Your Music -->
+          <div class="flex flex-col gap-xs pt-sm border-t border-border-subtle">
+            <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary px-md uppercase tracking-wider">Your Music</span>
+            <ul class="flex flex-col gap-xs">
+              <li>
+                <a href="../liked-songs/LikedSongs.html" class="flex items-center gap-3 px-md py-2 rounded-md text-text-secondary hover:text-text-primary hover:bg-elevated/60 font-label transition-colors duration-micro min-h-[44px]">
+                  <span class="material-symbols-outlined text-[20px] text-brand-primary">favorite</span>
+                  <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Liked Songs</span>
+                </a>
+              </li>
+              <li>
+                <a href="../playlist-details/PlaylistDetails.html" class="flex items-center gap-3 px-md py-2 rounded-md text-text-secondary hover:text-text-primary hover:bg-elevated/60 font-label transition-colors duration-micro min-h-[44px]">
+                  <span class="material-symbols-outlined text-[20px]">queue_music</span>
+                  <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Playlists</span>
+                </a>
+              </li>
+              <li>
+                <a href="../queue/Queue.html" class="flex items-center gap-3 px-md py-2 rounded-md text-text-secondary hover:text-text-primary hover:bg-elevated/60 font-label transition-colors duration-micro min-h-[44px]">
+                  <span class="material-symbols-outlined text-[20px]">history</span>
+                  <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Recently Played</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- User Profile Footer -->
+        <a href="../profile/Profile.html" class="flex items-center gap-3 p-sm rounded-md bg-elevated/60 hover:bg-elevated border border-white/5 transition-colors duration-micro">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrA01LsW_ZJpbIhcrW3RiSHHS7PWKZCVEWnLHH8eRJFWea8DwBQL0OQPXpP5sgjViRRg7K78o12T1BWFIakN9SrRuPMDfdmIqb14JNNdqHDhdFIvevMlLnjnE1QnnnKe9uya1g_8oAxxuc0dRH1ygfpVbkNjd_L-wcLtVu0HNtCHuqd99vv5g0WFx_qh4cR8yjF1ntyXSw0lFqsCMw-ElQ3SGVgXdMMSmRlB-3lqspG-2asIgsWlukUnKg" alt="Aarav Mehta" class="w-10 h-10 rounded-full object-cover shrink-0" data-stitch-original-src="5419df63c85c7a98===../../images/avatar_listener.jpg">
+          <div class="min-w-0 flex-1">
+            <p data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary truncate">Aarav Mehta</p>
+            <p data-design-text-token="caption" class="font-caption text-caption text-text-secondary truncate">LOKA Hi-Fi</p>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-text-secondary">settings</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0 px-md lg:px-xl py-lg pb-32 max-w-[1280px] mx-auto flex flex-col gap-xl">
+      <!-- Top Bar -->
+      <header class="flex items-center justify-between gap-md">
+        <div class="flex items-center gap-sm">
+          <button type="button" aria-label="Go back" class="w-11 h-11 rounded-full bg-surface/75 backdrop-blur-xl border border-white/10 flex items-center justify-center text-text-secondary hover:text-text-primary">
+            <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+          </button>
+          <button type="button" aria-label="Go forward" class="w-11 h-11 rounded-full bg-surface/75 backdrop-blur-xl border border-white/10 flex items-center justify-center text-text-secondary hover:text-text-primary">
+            <span class="material-symbols-outlined text-[20px]">chevron_right</span>
+          </button>
+        </div>
+        <div class="flex items-center gap-sm">
+          <span data-design-text-token="caption" class="hidden sm:inline-flex items-center gap-1.5 px-md py-2 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 font-caption text-caption text-text-secondary">
+            <span class="w-2 h-2 rounded-full bg-brand-primary"></span>
+            Lossless 24-bit
+          </span>
+          <a href="../settings/Settings.html" aria-label="Settings" class="w-11 h-11 rounded-full bg-surface/75 backdrop-blur-xl border border-white/10 flex items-center justify-center text-text-secondary hover:text-text-primary">
+            <span class="material-symbols-outlined text-[20px]">tune</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Editorial Hero Banner -->
+      <section class="relative rounded-2xl overflow-hidden border border-white/10 bg-surface min-h-[340px] flex items-end p-xl">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrC9rKmF83-jlBGiFtGLLO3_ddodnyWkqoS72mLEmS6igWELujtQ9hhB8dLGhno1l_oYlywH4602vCMXnuHCYDVKMLUzI0wq8-1GYXIQ-FuzCUnQsd_AH8O5a-8U_vTvxXXZcxEtp8QtBtSKse_D6ekdTgKhcveEvYgltOlQTCn4CCHBJU65lCDu0rqhY9GGzUjDl2lN2qEGl5uufCiy6-76BJ_1dfKIA3XmTUa1YL0DV-nrghGyJoqJ83VVEj8" alt="LOKA Featured Studio Session" class="absolute inset-0 w-full h-full object-cover" data-stitch-original-src="4feb4bc7cdb84b84===../../images/hero_featured_album.jpg">
+        <div class="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/85 to-canvas/20"></div>
+        <div class="relative z-10 max-w-2xl flex flex-col gap-md">
+          <span data-design-text-token="caption" class="inline-flex w-fit items-center gap-1.5 px-3 py-1 rounded-full bg-brand-primary/20 border border-brand-primary/40 font-caption text-caption text-brand-primary">
+            FEATURED EDITORIAL · SPATIAL AUDIO
+          </span>
+          <h1 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-text-primary uppercase text-balance">
+            YOUR WORLD. YOUR RHYTHM.
+          </h1>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-text-secondary text-pretty max-w-xl">
+            Discover music that moves with you. From timeless classics to tomorrow&#39;s hits across global and Indian soundscapes.
+          </p>
+          <div class="flex flex-wrap items-center gap-md pt-xs">
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-sm px-lg py-3 rounded-full bg-brand-primary hover:bg-brand-hover text-on-brand-primary font-label transition-colors duration-micro min-h-[44px]">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+              <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Play Now</span>
+            </button>
+            <a href="../explore/Explore.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-sm px-lg py-3 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 hover:bg-elevated text-text-primary font-label transition-colors duration-micro min-h-[44px]">
+              <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Explore</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recently Played -->
+      <section class="flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">Recently Played</h2>
+          <a href="../queue/Queue.html" data-design-text-token="label-lg" class="font-label text-label-lg text-text-secondary hover:text-brand-primary transition-colors">See all</a>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-md items-stretch">
+          <a href="../album-details/AlbumDetails.html" class="group rounded-xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-md flex flex-col gap-sm transition-colors duration-micro">
+            <div class="relative aspect-square rounded-lg overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCgBdSo4Hw51Odk7cU0TJPG-wMfX-uUOpMI1UCPRLxQMjPIqWCedhPVfKcpzmd8gnyj3z78kS3Bd1xN81sT2a-BSuUY-tXB7Upb6fL36xT3t1DpLe3yh-kgDzxiWZPWqlU1v5LjCeQqjOpUGHVnpfj2p4-32dJaBjvQQNxjhpHbEhNfZneYHXgeE7U0qyIEDIQwTWplcOlONs4m5fgJ6rzEIbA0safGfLR9cnlHGpc0drn4C0_chGYhtXR-5ybCCQ" alt="Midnight Echoes" class="w-full h-full object-cover" data-stitch-original-src="38898c1ccc173254===../../images/album_midnight_echoes.jpg">
+              <span class="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-brand-primary text-on-brand-primary flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-micro">
+                <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+              </span>
+            </div>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-text-primary truncate">Midnight Echoes</h3>
+            <p data-design-text-token="caption" class="font-caption text-caption text-text-secondary truncate">Arjun Verma</p>
+          </a>
+          <a href="../playlist-details/PlaylistDetails.html" class="group rounded-xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-md flex flex-col gap-sm transition-colors duration-micro">
+            <div class="relative aspect-square rounded-lg overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBeMANkNeQsbKC0MC6PcIDs7CgjvH8YsIVUMhK-fS-PcqkHcmDeERFpXVlDdpxeMiPHiBV6J7NIxsEDmQUuzGHNHTzwn_gZi1ikMMFsZcThN6fK2FrP0NfRPQyBSVNiMm80qOFuCQhGbFArMo6AfUWCp054hDsxRCXhc3cIyE_8LcrPyGBeasnt85OovUKb5eQwpdB4RLehJkl-yM0lbKwK2zmavbJddFybryCzdZSuY-CSyQFNAME6Q-N34g" alt="Top 50 India" class="w-full h-full object-cover" data-stitch-original-src="ea2cbe61dae2639e===../../images/playlist_top_india.jpg">
+              <span class="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-brand-primary text-on-brand-primary flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-micro">
+                <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+              </span>
+            </div>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-text-primary truncate">Top 50 India</h3>
+            <p data-design-text-token="caption" class="font-caption text-caption text-text-secondary truncate">LOKA Editorial</p>
+          </a>
+          <a href="../album-details/AlbumDetails.html" class="group rounded-xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-md flex flex-col gap-sm transition-colors duration-micro">
+            <div class="relative aspect-square rounded-lg overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCf83mvUO3g1D4ltN0YB1bpDP4tWMFCo9H1uBiZr96uGGByAvCVE0Lmibbsnlq7eNezJGoTYFyCB5FgIVlzz8ZqRprasnoXmynS5dHYoe-zdXqcAjgAQrslElZ_l06LFcqb6r8sPaU8WWPQqA9rBEcJhTzjDod-0fl8VPhZDYai-JG9YWYyhw75NQ1X_jLL9n-415h5Jt7TkHeQCullWP50yRPVrGXKIPekiA6g5T3A5vqFF6LsnCy4fN2aMeI" alt="Deccan Nights" class="w-full h-full object-cover" data-stitch-original-src="26af5fad5a2a3de5===../../images/album_deccan_nights.jpg">
+              <span class="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-brand-primary text-on-brand-primary flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-micro">
+                <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+              </span>
+            </div>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-text-primary truncate">Deccan Nights</h3>
+            <p data-design-text-token="caption" class="font-caption text-caption text-text-secondary truncate">Ananya Rao</p>
+          </a>
+          <a href="../playlist-details/PlaylistDetails.html" class="group rounded-xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-md flex flex-col gap-sm transition-colors duration-micro">
+            <div class="relative aspect-square rounded-lg overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCshIjOlNo3tJN4axyc14Vn-tmWPAhAcyT1VWnMyby7SLn5Hp18XLEs1aucMnSd-n1NIWHgBMgLsGbH1EdkoWLTfS6nBLRTFCHh3k9_XgYkXJzS5LCeyDMAtW2qek-S5PeDIwHNUzxSltJaB4-t_tzPvUH0jC-G5WJ0XYBz7ogYF4kb59ePEV4MIX0prd2eMv0Yc3vL6ULJ7wwhwA_EZvFuUUfYCRPQ9qGhS7gOD4aFOgGyEAqkz_1lusBiRA" alt="Monsoon Lo-Fi" class="w-full h-full object-cover" data-stitch-original-src="958e97c179a082ed===../../images/playlist_lofi_chill.jpg">
+              <span class="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-brand-primary text-on-brand-primary flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-micro">
+                <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+              </span>
+            </div>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-text-primary truncate">Monsoon Lo-Fi</h3>
+            <p data-design-text-token="caption" class="font-caption text-caption text-text-secondary truncate">Late Night Beats</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- Made For You -->
+      <section class="flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">Made For You</h2>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-md items-stretch">
+          <a href="../playlist-details/PlaylistDetails.html" class="rounded-xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-md flex flex-col gap-sm transition-colors duration-micro">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCzn2BKqzgbyvhn3ng8-ykVlCr1mpmz-Hd1P1SpRH3X9iUD6rU1fIxCPgC7nQGSOIKsYEVgS6DZC7OUTe8gZaHsMZSOuRY7PT14-IR0wAnMLuJC_P6Bu2rcNr436fkW4hBv7QR5Z9A_6wcbZQy7OoOvN_YIHGCvs6qSutySjNtoOHsA60qEk36p7pJENc9MHwdCy6uUBq_cFrNOJyAhjbNcWSJnC7WfH3wmkfiG2NOaPc0AxRmjXX3jnkI6hw" alt="Your Daily Mix" class="aspect-square w-full rounded-lg object-cover" data-stitch-original-src="6a878818e3e8af93===../../images/album_monsoon_raga.jpg">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-text-primary truncate">Your Daily Mix 01</h3>
+            <p data-design-text-token="caption" class="font-caption text-caption text-text-secondary truncate">A.R. Rahman, Prateek Kuhad</p>
+          </a>
+          <a href="../playlist-details/PlaylistDetails.html" class="rounded-xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-md flex flex-col gap-sm transition-colors duration-micro">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrA7YN3dpbmdv1_m0qhVe_MMdw1-CPhlgMMnmufcHkMkWxSluInV3Lwl578ck_7vz8440RPyKNLPk3MhziyLC2AO4YG9s2KY7ep3hW_MbczoaHeKZOb4Awq2EZIEAetge_16O72dDZSJCgMosuhGzP0tV0w_wRRzhewoUvf7DOQVJFtvA5zIdWRFWFpbH7HI7XQOMHg_9mFdqyqr8jhJJE88dsPQV4pITJRRLgRpGUb626EVkZAP1QAEdEmvTg" alt="Discover Weekly" class="aspect-square w-full rounded-lg object-cover" data-stitch-original-src="42f7ecce7c02a34d===../../images/album_indie_horizon.jpg">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-text-primary truncate">Discover Weekly</h3>
+            <p data-design-text-token="caption" class="font-caption text-caption text-text-secondary truncate">Fresh Indie &amp; Acoustic</p>
+          </a>
+          <a href="../playlist-details/PlaylistDetails.html" class="rounded-xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-md flex flex-col gap-sm transition-colors duration-micro">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDDJfOH-06fgU3CTU2QxkZR4ueoEc3zMyo7U56aXHcdCQRMpnYs5tjfrI0tM3QxyaBNBKTbnz9ELhfNo0pPGEEWQKhvo3cc6ejYC2Qr-fFYaVcKFnz_KG3bM_Wqz711dQ9RnX7JC4IWNvBA75YHR57hqfCGCK3ULgSZaqsT7L9a2ZlWJtP8BA5PW-jkorWftGZW8zsOhqV9x1V2l7CXvSIg0z73RU1wsvak4Bj06ZtOERYPbBdCPS7f3Fu7aQ" alt="Weekend Energy" class="aspect-square w-full rounded-lg object-cover" data-stitch-original-src="19315d34173fcc08===../../images/album_neon_bhangra.jpg">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-text-primary truncate">Your Mood: Electric</h3>
+            <p data-design-text-token="caption" class="font-caption text-caption text-text-secondary truncate">Ritviz, Diljit Dosanjh</p>
+          </a>
+          <a href="../artist-profile/ArtistProfile.html" class="rounded-xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-md flex flex-col gap-sm transition-colors duration-micro">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCF6a-b8FL64hQVBeNh34keH10snzw6SLxk_mpxoQ6tPfyOg2yvwPaEjbzo9_r7QIqY0QJw6dL2y1GzzFjxGVnYrAwQxd7WlZr9XlVsp3IdP2T_muGH33-fRNpBPKBRfodvDYEsc5AFcSpQvpmKEmNBhkbwEM9TZO94U6376Yg0xqcnIKtudsDCihzd4l9n6dwlkGl2wEiIgcMPzIckizXsf48dR3uZmJXoQCxfktmscmOeZQLBZ9B1Mgj8NQ" alt="Your Top Artists" class="aspect-square w-full rounded-full object-cover" data-stitch-original-src="b75068933a10ded9===../../images/artist_arjun_verma.jpg">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-text-primary text-center truncate">Arjun Verma</h3>
+            <p data-design-text-token="caption" class="font-caption text-caption text-text-secondary text-center truncate">Top Artist · 42 hrs</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- Indian Music Discovery -->
+      <section class="flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">Indian Music Discovery</h2>
+          <a href="../explore/Explore.html" data-design-text-token="label-lg" class="font-label text-label-lg text-text-secondary hover:text-brand-primary transition-colors">All regions</a>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 gap-md">
+          <a href="../playlist-details/PlaylistDetails.html" class="rounded-xl bg-surface/80 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 p-md flex flex-col gap-xs transition-colors">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-text-primary">Hindi Hits</span>
+            <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Bollywood &amp; Pop</span>
+          </a>
+          <a href="../playlist-details/PlaylistDetails.html" class="rounded-xl bg-surface/80 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 p-md flex flex-col gap-xs transition-colors">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-text-primary">Telugu Hits</span>
+            <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Tollywood Chartbusters</span>
+          </a>
+          <a href="../playlist-details/PlaylistDetails.html" class="rounded-xl bg-surface/80 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 p-md flex flex-col gap-xs transition-colors">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-text-primary">Tamil Hits</span>
+            <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Kollywood &amp; Melodies</span>
+          </a>
+          <a href="../playlist-details/PlaylistDetails.html" class="rounded-xl bg-surface/80 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 p-md flex flex-col gap-xs transition-colors">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-text-primary">Punjabi Hits</span>
+            <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Bhangra &amp; Urban</span>
+          </a>
+          <a href="../playlist-details/PlaylistDetails.html" class="rounded-xl bg-surface/80 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 p-md flex flex-col gap-xs transition-colors">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-text-primary">Indian Indie</span>
+            <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary">Independent Voices</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Explore by Mood -->
+      <section class="flex flex-col gap-md">
+        <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">Explore by Mood</h2>
+        <div class="flex flex-wrap gap-sm">
+          <a href="../explore/Explore.html" class="px-lg py-2.5 rounded-full bg-brand-primary text-on-brand-primary font-label min-h-[44px] inline-flex items-center">
+            <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Chill</span>
+          </a>
+          <a href="../explore/Explore.html" class="px-lg py-2.5 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 text-text-primary font-label min-h-[44px] inline-flex items-center">
+            <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Focus</span>
+          </a>
+          <a href="../explore/Explore.html" class="px-lg py-2.5 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 text-text-primary font-label min-h-[44px] inline-flex items-center">
+            <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Romantic</span>
+          </a>
+          <a href="../explore/Explore.html" class="px-lg py-2.5 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 text-text-primary font-label min-h-[44px] inline-flex items-center">
+            <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Workout</span>
+          </a>
+          <a href="../explore/Explore.html" class="px-lg py-2.5 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 text-text-primary font-label min-h-[44px] inline-flex items-center">
+            <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Party</span>
+          </a>
+          <a href="../explore/Explore.html" class="px-lg py-2.5 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 text-text-primary font-label min-h-[44px] inline-flex items-center">
+            <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Travel</span>
+          </a>
+          <a href="../explore/Explore.html" class="px-lg py-2.5 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 text-text-primary font-label min-h-[44px] inline-flex items-center">
+            <span data-design-text-token="\&#34;label-lg\&#34;" class="\&#34;font-label" text-label-lg\">Lo-Fi</span>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Contextual Panel -->
+    <aside class="hidden xl:flex flex-col w-80 shrink-0 p-md min-h-screen">
+      <div class="sticky top-4 rounded-xl bg-elevated/65 backdrop-blur-2xl border border-white/10 p-md flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Now Playing</span>
+          <a href="../now-playing/NowPlaying.html" aria-label="Expand now playing" class="text-text-secondary hover:text-text-primary">
+            <span class="material-symbols-outlined text-[20px]">open_in_full</span>
+          </a>
+        </div>
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCgBdSo4Hw51Odk7cU0TJPG-wMfX-uUOpMI1UCPRLxQMjPIqWCedhPVfKcpzmd8gnyj3z78kS3Bd1xN81sT2a-BSuUY-tXB7Upb6fL36xT3t1DpLe3yh-kgDzxiWZPWqlU1v5LjCeQqjOpUGHVnpfj2p4-32dJaBjvQQNxjhpHbEhNfZneYHXgeE7U0qyIEDIQwTWplcOlONs4m5fgJ6rzEIbA0safGfLR9cnlHGpc0drn4C0_chGYhtXR-5ybCCQ" alt="Midnight Echoes" class="w-full aspect-square rounded-lg object-cover border border-white/10" data-stitch-original-src="38898c1ccc173254===../../images/album_midnight_echoes.jpg">
+        <div class="flex items-start justify-between gap-sm">
+          <div class="min-w-0">
+            <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary truncate">Midnight Echoes</h3>
+            <a href="../artist-profile/ArtistProfile.html" data-design-text-token="body-md" class="font-body text-body-md text-text-secondary hover:text-brand-primary truncate block">Arjun Verma</a>
+          </div>
+          <button type="button" aria-label="Like song" class="text-brand-primary p-1">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">favorite</span>
+          </button>
+        </div>
+
+        <!-- Next in Queue -->
+        <div class="pt-md border-t border-border-subtle flex flex-col gap-sm">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Next in Queue</span>
+            <a href="../queue/Queue.html" data-design-text-token="caption" class="font-caption text-caption text-brand-primary">Open queue</a>
+          </div>
+          <div class="flex items-center gap-sm p-sm rounded-md bg-surface/60">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCf83mvUO3g1D4ltN0YB1bpDP4tWMFCo9H1uBiZr96uGGByAvCVE0Lmibbsnlq7eNezJGoTYFyCB5FgIVlzz8ZqRprasnoXmynS5dHYoe-zdXqcAjgAQrslElZ_l06LFcqb6r8sPaU8WWPQqA9rBEcJhTzjDod-0fl8VPhZDYai-JG9YWYyhw75NQ1X_jLL9n-415h5Jt7TkHeQCullWP50yRPVrGXKIPekiA6g5T3A5vqFF6LsnCy4fN2aMeI" alt="Deccan Rain" class="w-10 h-10 rounded-sm object-cover shrink-0" data-stitch-original-src="26af5fad5a2a3de5===../../images/album_deccan_nights.jpg">
+            <div class="min-w-0 flex-1">
+              <p data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary truncate">Deccan Rain</p>
+              <p data-design-text-token="caption" class="font-caption text-caption text-text-secondary truncate">Ananya Rao</p>
+            </div>
+            <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary tabular-nums">3:58</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Persistent Floating Glass Playback Dock -->
+  <footer class="fixed bottom-4 left-4 right-4 z-40 max-w-[1380px] mx-auto rounded-xl bg-surface/90 backdrop-blur-2xl border border-white/10 px-lg py-3 flex items-center justify-between gap-md shadow-2xl">
+    <!-- Left: Track Info -->
+    <div class="flex items-center gap-md min-w-0 w-1/4">
+      <a href="../now-playing/NowPlaying.html" class="shrink-0">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCgBdSo4Hw51Odk7cU0TJPG-wMfX-uUOpMI1UCPRLxQMjPIqWCedhPVfKcpzmd8gnyj3z78kS3Bd1xN81sT2a-BSuUY-tXB7Upb6fL36xT3t1DpLe3yh-kgDzxiWZPWqlU1v5LjCeQqjOpUGHVnpfj2p4-32dJaBjvQQNxjhpHbEhNfZneYHXgeE7U0qyIEDIQwTWplcOlONs4m5fgJ6rzEIbA0safGfLR9cnlHGpc0drn4C0_chGYhtXR-5ybCCQ" alt="Midnight Echoes" class="w-12 h-12 rounded-sm object-cover border border-white/10" data-stitch-original-src="38898c1ccc173254===../../images/album_midnight_echoes.jpg">
+      </a>
+      <div class="min-w-0">
+        <a href="../now-playing/NowPlaying.html" data-design-text-token="title-md" class="font-title text-title-md text-text-primary truncate block">Midnight Echoes</a>
+        <a href="../artist-profile/ArtistProfile.html" data-design-text-token="caption" class="font-caption text-caption text-text-secondary truncate block">Arjun Verma</a>
+      </div>
+      <button type="button" aria-label="Favorite track" class="text-brand-primary hidden sm:inline-flex p-2">
+        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">favorite</span>
+      </button>
+    </div>
+
+    <!-- Center: Transport & Progress -->
+    <div class="flex flex-col items-center gap-xs flex-1 max-w-xl">
+      <div class="flex items-center gap-md">
+        <button type="button" aria-label="Shuffle" class="text-brand-primary p-1.5">
+          <span class="material-symbols-outlined text-[20px]">shuffle</span>
+        </button>
+        <button type="button" aria-label="Previous track" class="text-text-primary hover:text-brand-primary p-1.5">
+          <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;">skip_previous</span>
+        </button>
+        <button type="button" aria-label="Pause" class="w-10 h-10 rounded-full bg-brand-primary hover:bg-brand-hover text-on-brand-primary flex items-center justify-center transition-transform duration-micro hover:scale-105">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">pause</span>
+        </button>
+        <button type="button" aria-label="Next track" class="text-text-primary hover:text-brand-primary p-1.5">
+          <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;">skip_next</span>
+        </button>
+        <button type="button" aria-label="Repeat" class="text-text-secondary hover:text-text-primary p-1.5">
+          <span class="material-symbols-outlined text-[20px]">repeat</span>
+        </button>
+      </div>
+      <div class="w-full flex items-center gap-sm">
+        <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary tabular-nums">2:14</span>
+        <div class="flex-1 h-1.5 rounded-full bg-border-subtle overflow-hidden">
+          <div class="h-full w-3/5 rounded-full bg-brand-primary"></div>
+        </div>
+        <span data-design-text-token="caption" class="font-caption text-caption text-text-secondary tabular-nums">3:42</span>
+      </div>
+    </div>
+
+    <!-- Right: Extra Controls -->
+    <div class="hidden md:flex items-center justify-end gap-sm w-1/4">
+      <a href="../lyrics/Lyrics.html" aria-label="Lyrics" class="text-text-secondary hover:text-text-primary p-2">
+        <span class="material-symbols-outlined text-[20px]">lyrics</span>
+      </a>
+      <a href="../queue/Queue.html" aria-label="Queue" class="text-text-secondary hover:text-text-primary p-2">
+        <span class="material-symbols-outlined text-[20px]">queue_music</span>
+      </a>
+      <button type="button" aria-label="Connect device" class="text-success p-2">
+        <span class="material-symbols-outlined text-[20px]">speaker_group</span>
+      </button>
+      <div class="flex items-center gap-xs w-24">
+        <span class="material-symbols-outlined text-[18px] text-text-secondary">volume_up</span>
+        <div class="flex-1 h-1 rounded-full bg-border-subtle overflow-hidden">
+          <div class="h-full w-4/5 rounded-full bg-text-primary"></div>
+        </div>
+      </div>
+      <a href="../now-playing/NowPlaying.html" aria-label="Fullscreen player" class="text-text-secondary hover:text-text-primary p-2">
+        <span class="material-symbols-outlined text-[20px]">fullscreen</span>
+      </a>
+    </div>
+  </footer>
+
+
+</body></html>

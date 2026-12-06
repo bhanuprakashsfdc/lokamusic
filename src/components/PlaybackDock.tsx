@@ -1,0 +1,234 @@
+import React, { useState } from 'react';
+import { useLoka } from '../context/LokaContext';
+import { formatTime } from '../data/catalog';
+import { ArtworkImg } from './ArtworkImg';
+import { DevicePickerModal } from './DevicePickerModal';
+import { MaterialIcon } from './MaterialIcon';
+
+export const PlaybackDock: React.FC = () => {
+  const {
+    currentTrack,
+    isPlaying,
+    progressSec,
+    volume,
+    shuffle,
+    repeat,
+    likedTrackIds,
+    togglePlayPause,
+    seekTo,
+    nextTrack,
+    prevTrack,
+    setVolume,
+    toggleShuffle,
+    cycleRepeat,
+    toggleLikeTrack,
+    navigate,
+  } = useLoka();
+
+  const [deviceModalOpen, setDeviceModalOpen] = useState(false);
+
+  const isLiked = likedTrackIds.includes(currentTrack.id);
+  const progressPct = Math.min(100, Math.max(0, (progressSec / currentTrack.durationSec) * 100));
+
+  return (
+    <>
+      {/* Desktop Persistent Floating Glass Playback Dock */}
+      <footer className="hidden lg:flex fixed bottom-4 left-4 right-4 z-40 max-w-[1380px] mx-auto rounded-2xl bg-surface/90 backdrop-blur-2xl border border-white/10 px-6 py-3 items-center justify-between gap-4 shadow-2xl">
+        {/* Left: Track Info */}
+        <div className="flex items-center gap-4 min-w-0 w-1/4">
+          <button
+            type="button"
+            onClick={() => navigate('now-playing')}
+            className="shrink-0 rounded-lg overflow-hidden"
+            aria-label="Open Now Playing"
+          >
+            <ArtworkImg
+              src={currentTrack.coverUrl}
+              alt={currentTrack.title}
+              className="w-12 h-12 rounded-lg object-cover border border-white/10"
+            />
+          </button>
+          <div className="min-w-0">
+            <button
+              type="button"
+              onClick={() => navigate('now-playing')}
+              className="font-title text-[16px] font-semibold text-text-primary hover:text-brand-primary truncate block text-left w-full"
+            >
+              {currentTrack.title}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('artist', { id: currentTrack.artistId })}
+              className="font-caption text-[13px] text-text-secondary hover:text-text-primary truncate block text-left"
+            >
+              {currentTrack.artistName}
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => toggleLikeTrack(currentTrack.id)}
+            aria-label={isLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
+            className={`hidden sm:inline-flex p-2 rounded-full transition-colors ${
+              isLiked ? 'text-brand-primary' : 'text-text-secondary hover:text-text-primary'
+            }`}
+          >
+            <MaterialIcon name="favorite" filled={isLiked} className="text-[20px]" />
+          </button>
+        </div>
+
+        {/* Center: Transport & Progress */}
+        <div className="flex flex-col items-center gap-1 flex-1 max-w-xl">
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={toggleShuffle}
+              aria-label="Shuffle"
+              className={`p-1.5 transition-colors ${
+                shuffle ? 'text-brand-primary' : 'text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              <MaterialIcon name="shuffle" className="text-[20px]" />
+            </button>
+            <button
+              type="button"
+              onClick={prevTrack}
+              aria-label="Previous track"
+              className="text-text-primary hover:text-brand-primary p-1.5 transition-colors"
+            >
+              <MaterialIcon name="skip_previous" filled className="text-[24px]" />
+            </button>
+            <button
+              type="button"
+              onClick={togglePlayPause}
+              aria-label={isPlaying ? 'Pause' : 'Play'}
+              className="w-10 h-10 rounded-full bg-brand-primary hover:bg-brand-hover text-on-brand-primary flex items-center justify-center transition-transform duration-180 hover:scale-105"
+            >
+              <MaterialIcon
+                name={isPlaying ? 'pause' : 'play_arrow'}
+                filled
+                className="text-[22px]"
+              />
+            </button>
+            <button
+              type="button"
+              onClick={nextTrack}
+              aria-label="Next track"
+              className="text-text-primary hover:text-brand-primary p-1.5 transition-colors"
+            >
+              <MaterialIcon name="skip_next" filled className="text-[24px]" />
+            </button>
+            <button
+              type="button"
+              onClick={cycleRepeat}
+              aria-label={`Repeat: ${repeat}`}
+              className={`p-1.5 transition-colors ${
+                repeat !== 'off'
+                  ? 'text-brand-primary'
+                  : 'text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              <MaterialIcon
+                name={repeat === 'one' ? 'repeat_one' : 'repeat'}
+                className="text-[20px]"
+              />
+            </button>
+          </div>
+
+          <div className="w-full flex items-center gap-2">
+            <span className="font-caption text-[13px] text-text-secondary tabular-nums w-10 text-right">
+              {formatTime(progressSec)}
+            </span>
+            <div className="relative flex-1 h-4 flex items-center group">
+              <div className="w-full h-1.5 rounded-full bg-border-subtle overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-brand-primary transition-[width] duration-150"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+              <input
+                type="range"
+                aria-label="Seek track progress"
+                min={0}
+                max={currentTrack.durationSec}
+                value={Math.floor(progressSec)}
+                onChange={(e) => seekTo(Number(e.target.value))}
+                className="loka-range absolute inset-0 w-full opacity-0 cursor-pointer"
+              />
+            </div>
+            <span className="font-caption text-[13px] text-text-secondary tabular-nums w-10">
+              {formatTime(currentTrack.durationSec)}
+            </span>
+          </div>
+        </div>
+
+        {/* Right: Extra Controls */}
+        <div className="flex items-center justify-end gap-2 w-1/4">
+          <button
+            type="button"
+            onClick={() => navigate('lyrics')}
+            aria-label="Lyrics"
+            className="text-text-secondary hover:text-text-primary p-2 rounded-lg transition-colors"
+          >
+            <MaterialIcon name="lyrics" className="text-[20px]" />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('queue')}
+            aria-label="Queue"
+            className="text-text-secondary hover:text-text-primary p-2 rounded-lg transition-colors"
+          >
+            <MaterialIcon name="queue_music" className="text-[20px]" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setDeviceModalOpen(true)}
+            aria-label="Connect device"
+            className="text-success hover:brightness-110 p-2 rounded-lg transition-colors"
+          >
+            <MaterialIcon name="speaker_group" className="text-[20px]" />
+          </button>
+          <div className="flex items-center gap-1.5 w-24">
+            <button
+              type="button"
+              onClick={() => setVolume(volume > 0 ? 0 : 0.8)}
+              aria-label={volume === 0 ? 'Unmute' : 'Mute'}
+              className="text-text-secondary hover:text-text-primary"
+            >
+              <MaterialIcon
+                name={volume === 0 ? 'volume_off' : volume < 0.45 ? 'volume_down' : 'volume_up'}
+                className="text-[18px]"
+              />
+            </button>
+            <div className="relative flex-1 h-4 flex items-center">
+              <div className="w-full h-1 rounded-full bg-border-subtle overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-text-primary"
+                  style={{ width: `${Math.round(volume * 100)}%` }}
+                />
+              </div>
+              <input
+                type="range"
+                aria-label="Volume"
+                min={0}
+                max={100}
+                value={Math.round(volume * 100)}
+                onChange={(e) => setVolume(Number(e.target.value) / 100)}
+                className="loka-range absolute inset-0 w-full opacity-0 cursor-pointer"
+              />
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('now-playing')}
+            aria-label="Fullscreen player"
+            className="text-text-secondary hover:text-text-primary p-2 rounded-lg transition-colors"
+          >
+            <MaterialIcon name="fullscreen" className="text-[20px]" />
+          </button>
+        </div>
+      </footer>
+
+      <DevicePickerModal open={deviceModalOpen} onClose={() => setDeviceModalOpen(false)} />
+    </>
+  );
+};
