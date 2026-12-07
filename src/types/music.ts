@@ -1,6 +1,7 @@
 export type RouteName =
   | 'home'
   | 'explore'
+  | 'spotlight'
   | 'search'
   | 'library'
   | 'liked'
@@ -13,6 +14,8 @@ export type RouteName =
   | 'profile'
   | 'settings'
   | 'youtube-library';
+
+export type CreditRole = 'hero' | 'heroine' | 'director' | 'singer';
 
 export interface RouteEntry {
   name: RouteName;
@@ -41,6 +44,11 @@ export interface Track {
   moods: string[];
   region: string;
   genre: string;
+  language?: string;
+  singers?: string[];
+  musicDirectors?: string[];
+  heroes?: string[];
+  heroines?: string[];
   synthScale: number[];
   synthTempoMs: number;
   lyrics: LyricLine[];

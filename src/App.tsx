@@ -24,6 +24,7 @@ import { ProfileView } from './views/ProfileView';
 import { QueueView } from './views/QueueView';
 import { SearchView } from './views/SearchView';
 import { SettingsView } from './views/SettingsView';
+import { SpotlightPersonView } from './views/SpotlightPersonView';
 import { YouTubeLibraryView } from './views/YouTubeLibraryView';
 
 const LokaShell: React.FC = () => {
@@ -37,6 +38,8 @@ const LokaShell: React.FC = () => {
         return <HomeView />;
       case 'explore':
         return <ExploreView />;
+      case 'spotlight':
+        return <SpotlightPersonView />;
       case 'search':
         return <SearchView />;
       case 'library':

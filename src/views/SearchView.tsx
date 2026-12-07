@@ -3,6 +3,9 @@ import { useLoka } from '../context/LokaContext';
 import { PODCASTS } from '../data/catalog';
 import { ArtworkImg } from '../components/ArtworkImg';
 import { MaterialIcon } from '../components/MaterialIcon';
+import { PersonAvatar } from '../components/PersonAvatar';
+import { CREDIT_ROLE_META } from '../utils/creditsIndex';
+import { prefetchPersonPortraits } from '../utils/personPortraits';
 
 type SearchTab = 'All' | 'Songs' | 'Artists' | 'Albums' | 'Playlists' | 'Podcasts';
 
@@ -17,6 +20,7 @@ export const SearchView: React.FC = () => {
     catalogTracks,
     catalogArtists,
     catalogAlbums,
+    creditsIndex,
     quickSearchTerms,
     currentTrack,
     isPlaying,
@@ -54,11 +58,39 @@ export const SearchView: React.FC = () => {
         t.albumTitle.toLowerCase().includes(normalized) ||
         t.genre.toLowerCase().includes(normalized) ||
         t.region.toLowerCase().includes(normalized) ||
+        (t.language ?? '').toLowerCase().includes(normalized) ||
         (t.sheetTab ?? '').toLowerCase().includes(normalized) ||
         (t.notes ?? '').toLowerCase().includes(normalized) ||
-        t.moods.some((m) => m.toLowerCase().includes(normalized))
+        t.moods.some((m) => m.toLowerCase().includes(normalized)) ||
+        (t.heroes ?? []).some((h) => h.toLowerCase().includes(normalized)) ||
+        (t.heroines ?? []).some((h) => h.toLowerCase().includes(normalized)) ||
+        (t.musicDirectors ?? []).some((d) => d.toLowerCase().includes(normalized)) ||
+        (t.singers ?? []).some((s) => s.toLowerCase().includes(normalized))
     );
   }, [catalogTracks, hasSheetData, normalized]);
+
+  const matchedPeople = useMemo(() => {
+    if (!normalized || !creditsIndex.hasAnyCredits) return [];
+    const matches = [
+      ...creditsIndex.byRole.hero,
+      ...creditsIndex.byRole.heroine,
+      ...creditsIndex.byRole.director,
+      ...creditsIndex.byRole.singer,
+    ].filter((p) => p.name.toLowerCase().includes(normalized));
+    return matches
+      .sort((a, b) => {
+        const aStarts = a.name.toLowerCase().startsWith(normalized) ? 1 : 0;
+        const bStarts = b.name.toLowerCase().startsWith(normalized) ? 1 : 0;
+        if (bStarts !== aStarts) return bStarts - aStarts;
+        return b.songCount - a.songCount;
+      })
+      .slice(0, 8);
+  }, [creditsIndex, normalized]);
+
+  useEffect(() => {
+    if (matchedPeople.length === 0) return;
+    void prefetchPersonPortraits(matchedPeople.map((p) => ({ name: p.name, role: p.role })));
+  }, [matchedPeople]);
 
   const matchedArtists = useMemo(() => {
     if (!normalized) return catalogArtists;
@@ -148,7 +180,7 @@ export const SearchView: React.FC = () => {
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
               hasSheetData
-                ? 'Search your Google Sheet songs, artists, genres, moods, or tabs...'
+                ? 'Search songs, Hero, Heroine, Music Director, Singer, or mood...'
                 : 'Search songs, artists, albums, playlists...'
             }
             aria-label="Search songs, artists, albums, playlists"
@@ -201,6 +233,41 @@ export const SearchView: React.FC = () => {
           })}
         </div>
       </header>
+
+      {/* Matching Heroes, Heroines, Music Directors & Singers */}
+      {matchedPeople.length > 0 && activeTab === 'All' && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-headline text-[20px] font-semibold text-text-primary">
+            Stars &amp; Music Credits
+          </h2>
+          <div className="flex gap-3 overflow-x-auto pb-1">
+            {matchedPeople.map((person) => (
+              <button
+                key={person.id}
+                type="button"
+                onClick={() => navigate('spotlight', { id: person.id })}
+                className="shrink-0 w-[210px] rounded-2xl bg-surface/80 border border-white/10 hover:border-brand-primary/50 p-3 flex items-center gap-3 text-left transition-colors"
+              >
+                <PersonAvatar
+                  name={person.name}
+                  role={person.role}
+                  fallbackCoverUrl={person.fallbackCoverUrl}
+                  shape="circle"
+                  className="w-12 h-12 shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="font-title text-[14px] font-semibold text-text-primary truncate">
+                    {person.name}
+                  </p>
+                  <p className="font-caption text-[12px] text-text-secondary truncate tabular-nums">
+                    {CREDIT_ROLE_META[person.role].label} · {person.songCount} songs
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Top Result + Songs Split (All or Songs) */}
       {(activeTab === 'All' || activeTab === 'Songs') && (

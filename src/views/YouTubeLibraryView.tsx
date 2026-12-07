@@ -61,6 +61,8 @@ export const YouTubeLibraryView: React.FC = () => {
   const [urlInput, setUrlInput] = useState(sheetUrl);
   const [selectedTab, setSelectedTab] = useState<string>('All');
   const [selectedGenre, setSelectedGenre] = useState<string>('All');
+  const [sortBy, setSortBy] = useState<'sheet' | 'hero' | 'heroine' | 'director' | 'singer' | 'title'>('sheet');
+  const [visibleRowsCount, setVisibleRowsCount] = useState<number>(50);
   const [minRating, setMinRating] = useState<number>(0);
   const [selectedTag, setSelectedTag] = useState<string>('All');
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -150,7 +152,7 @@ export const YouTubeLibraryView: React.FC = () => {
 
   const filteredTracks = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    return youtubeTracks.filter((t) => {
+    const list = youtubeTracks.filter((t) => {
       if (hiddenTrackIds.includes(t.id)) return false;
       const matchesTab = selectedTab === 'All' || t.sheetTab === selectedTab;
       const matchesGenre = selectedGenre === 'All' || t.genre === selectedGenre;
@@ -163,10 +165,43 @@ export const YouTubeLibraryView: React.FC = () => {
         t.title.toLowerCase().includes(q) ||
         t.artistName.toLowerCase().includes(q) ||
         t.genre.toLowerCase().includes(q) ||
+        (t.language ?? '').toLowerCase().includes(q) ||
         (t.sheetTab ?? '').toLowerCase().includes(q) ||
         (t.notes ?? '').toLowerCase().includes(q) ||
+        (t.heroes ?? []).some((h) => h.toLowerCase().includes(q)) ||
+        (t.heroines ?? []).some((h) => h.toLowerCase().includes(q)) ||
+        (t.musicDirectors ?? []).some((d) => d.toLowerCase().includes(q)) ||
+        (t.singers ?? []).some((s) => s.toLowerCase().includes(q)) ||
         tags.some((tag) => tag.toLowerCase().includes(q));
       return matchesTab && matchesGenre && matchesRating && matchesTag && matchesQuery;
+    });
+
+    if (sortBy === 'sheet') return list;
+    const primaryVal = (arr: string[] | undefined, fallback = 'zzz') =>
+      arr && arr.length > 0 ? arr[0].toLowerCase() : fallback;
+
+    return [...list].sort((a, b) => {
+      switch (sortBy) {
+        case 'hero':
+          return primaryVal(a.heroes).localeCompare(primaryVal(b.heroes)) || a.title.localeCompare(b.title);
+        case 'heroine':
+          return primaryVal(a.heroines).localeCompare(primaryVal(b.heroines)) || a.title.localeCompare(b.title);
+        case 'director':
+          return (
+            primaryVal(a.musicDirectors).localeCompare(primaryVal(b.musicDirectors)) ||
+            a.title.localeCompare(b.title)
+          );
+        case 'singer':
+          return (
+            primaryVal(a.singers, a.artistName.toLowerCase()).localeCompare(
+              primaryVal(b.singers, b.artistName.toLowerCase())
+            ) || a.title.localeCompare(b.title)
+          );
+        case 'title':
+          return a.title.localeCompare(b.title);
+        default:
+          return 0;
+      }
     });
   }, [
     hiddenTrackIds,
@@ -175,10 +210,15 @@ export const YouTubeLibraryView: React.FC = () => {
     selectedGenre,
     selectedTab,
     selectedTag,
+    sortBy,
     trackRatings,
     trackTags,
     youtubeTracks,
   ]);
+
+  useEffect(() => {
+    setVisibleRowsCount(50);
+  }, [selectedTab, selectedGenre, minRating, selectedTag, searchTerm, sortBy]);
 
   const toggleMashupTab = (tabName: string) => {
     setMashupTabs((prev) =>
@@ -649,19 +689,39 @@ export const YouTubeLibraryView: React.FC = () => {
             ))}
           </div>
 
-          <div className="relative w-full sm:w-64">
-            <MaterialIcon
-              name="search"
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary text-[18px] pointer-events-none"
-            />
-            <input
-              type="search"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Filter songs, notes, tags..."
-              aria-label="Filter YouTube songs"
-              className="w-full rounded-full bg-surface/80 border border-white/10 pl-10 pr-4 py-2 text-[14px] text-text-primary placeholder:text-text-secondary focus:border-brand-primary focus:outline-none min-h-[40px]"
-            />
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <select
+              aria-label="Sort library rows"
+              value={sortBy}
+              onChange={(e) =>
+                setSortBy(
+                  e.target.value as 'sheet' | 'hero' | 'heroine' | 'director' | 'singer' | 'title'
+                )
+              }
+              className="rounded-full bg-surface/80 border border-white/10 px-3.5 py-2 text-[13px] font-medium text-text-primary focus:border-brand-primary focus:outline-none min-h-[40px]"
+            >
+              <option value="sheet">Sort: Sheet Order</option>
+              <option value="hero">Sort: Hero (A–Z)</option>
+              <option value="heroine">Sort: Heroine (A–Z)</option>
+              <option value="director">Sort: Music Director (A–Z)</option>
+              <option value="singer">Sort: Singer (A–Z)</option>
+              <option value="title">Sort: Title (A–Z)</option>
+            </select>
+
+            <div className="relative flex-1 sm:w-64">
+              <MaterialIcon
+                name="search"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary text-[18px] pointer-events-none"
+              />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Filter hero, heroine, director, song..."
+                aria-label="Filter YouTube songs"
+                className="w-full rounded-full bg-surface/80 border border-white/10 pl-10 pr-4 py-2 text-[14px] text-text-primary placeholder:text-text-secondary focus:border-brand-primary focus:outline-none min-h-[40px]"
+              />
+            </div>
           </div>
         </div>
 
@@ -765,7 +825,7 @@ export const YouTubeLibraryView: React.FC = () => {
           </div>
         ) : (
           <div className="divide-y divide-border-subtle">
-            {filteredTracks.map((track, idx) => {
+            {filteredTracks.slice(0, visibleRowsCount).map((track, idx) => {
               const active = currentTrack.id === track.id;
               const isLiked = likedTrackIds.includes(track.id);
               const rating = trackRatings[track.id] ?? 0;
@@ -827,8 +887,22 @@ export const YouTubeLibraryView: React.FC = () => {
                         {track.artistName} · {track.genre}
                         {track.sheetTab ? ` · ${track.sheetTab}` : ''}
                         {track.moods[0] ? ` · ${track.moods[0]}` : ''}
-                        {track.notes ? ` · ${track.notes}` : ''}
                       </p>
+                      {(track.heroes?.length ||
+                        track.heroines?.length ||
+                        track.musicDirectors?.length) && (
+                        <p className="font-caption text-[12px] text-text-secondary/80 truncate mt-0.5">
+                          {[
+                            track.heroes?.length ? `Hero: ${track.heroes.join(', ')}` : '',
+                            track.heroines?.length ? `Heroine: ${track.heroines.join(', ')}` : '',
+                            track.musicDirectors?.length
+                              ? `Music: ${track.musicDirectors.join(', ')}`
+                              : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      )}
                       <div className="flex flex-wrap items-center gap-1.5 mt-1">
                         {/* Quick inline star rating (#22) */}
                         <div className="inline-flex items-center">
@@ -917,6 +991,17 @@ export const YouTubeLibraryView: React.FC = () => {
                 </div>
               );
             })}
+            {visibleRowsCount < filteredTracks.length && (
+              <div className="p-4 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleRowsCount((prev) => prev + 50)}
+                  className="px-6 py-2.5 rounded-full bg-elevated border border-white/10 hover:border-brand-primary/50 font-label text-[13px] font-semibold text-text-primary min-h-[44px] transition-colors"
+                >
+                  Show 50 more ({filteredTracks.length - visibleRowsCount} remaining)
+                </button>
+              </div>
+            )}
           </div>
         )}
       </section>
