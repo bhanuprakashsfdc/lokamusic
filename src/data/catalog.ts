@@ -547,8 +547,12 @@ export const TRENDING_SEARCHES = ['Midnight Echoes', 'Neon Bhangra', '90s Bollyw
 export const INITIAL_RECENT_SEARCHES = ['Deccan Nights', 'Ananya Rao', 'Top 50 India', 'Telugu Melodies'];
 
 export function formatTime(seconds: number): string {
-  const safe = Math.max(0, Math.floor(seconds));
-  const mins = Math.floor(safe / 60);
+  const safe = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  const hrs = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
   const secs = safe % 60;
+  if (hrs > 0) {
+    return `${hrs}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  }
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
