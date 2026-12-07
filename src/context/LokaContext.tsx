@@ -628,17 +628,24 @@ export const LokaProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       setSheetTabs(multi.tabs);
       if (multi.tracks.length > 0) {
-        setYoutubeTracks((prev) => {
-          const byId = new Map<string, Track>();
-          for (const t of multi.tracks) byId.set(t.id, t);
-          for (const t of prev) {
-            if (!byId.has(t.id)) byId.set(t.id, t);
-          }
-          return Array.from(byId.values());
-        });
-        if (multi.favoriteIds.length > 0) {
-          setLikedTrackIds((prev) => Array.from(new Set([...multi.favoriteIds, ...prev])));
+        const lowerToCanonical = new Map<string, string>();
+        for (const t of multi.tracks) {
+          const lower = t.id.toLowerCase();
+          if (!lowerToCanonical.has(lower)) lowerToCanonical.set(lower, t.id);
         }
+        setYoutubeTracks((prev) => {
+          const incomingIds = new Set(multi.tracks.map((t) => t.id));
+          // Keep only manually-added songs (no sheetTab); replace all previously synced sheet tracks cleanly
+          const manualTracks = prev.filter((t) => !t.sheetTab && !incomingIds.has(t.id));
+          return [...multi.tracks, ...manualTracks];
+        });
+        setLikedTrackIds((prev) => {
+          const remapped = prev.map((id) => lowerToCanonical.get(id.toLowerCase()) ?? id);
+          return Array.from(new Set([...multi.favoriteIds, ...remapped]));
+        });
+        setHiddenTrackIds((prev) =>
+          Array.from(new Set(prev.map((id) => lowerToCanonical.get(id.toLowerCase()) ?? id)))
+        );
       }
       setLastSyncInfo({
         sourceLabel: multi.sheetTitle || 'Google Sheet',
@@ -1459,8 +1466,17 @@ export const LokaProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       if (parsed.tracks.length > 0) {
+        const lowerToCanonical = new Map<string, string>();
+        for (const t of parsed.tracks) {
+          const lower = t.id.toLowerCase();
+          if (!lowerToCanonical.has(lower)) lowerToCanonical.set(lower, t.id);
+        }
         setYoutubeTracks((prev) => {
-          if (replaceExisting) return parsed.tracks;
+          if (replaceExisting) {
+            const incomingIds = new Set(parsed.tracks.map((t) => t.id));
+            const manualTracks = prev.filter((t) => !t.sheetTab && !incomingIds.has(t.id));
+            return [...parsed.tracks, ...manualTracks];
+          }
           const byId = new Map<string, Track>();
           for (const t of parsed.tracks) byId.set(t.id, t);
           for (const t of prev) {
@@ -1468,9 +1484,10 @@ export const LokaProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
           return Array.from(byId.values());
         });
-        if (parsed.favoriteIds.length > 0) {
-          setLikedTrackIds((prev) => Array.from(new Set([...parsed.favoriteIds, ...prev])));
-        }
+        setLikedTrackIds((prev) => {
+          const remapped = prev.map((id) => lowerToCanonical.get(id.toLowerCase()) ?? id);
+          return Array.from(new Set([...parsed.favoriteIds, ...remapped]));
+        });
         const tabText = tabCount && tabCount > 1 ? ` across ${tabCount} sheets` : '';
         showToast(
           `Loaded ${parsed.tracks.length} song${parsed.tracks.length === 1 ? '' : 's'}${tabText}`
@@ -1532,7 +1549,7 @@ export const LokaProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const syncFromSheetUrl = useCallback(
-    async (urlOverride?: string, replaceExisting = false) => {
+    async (urlOverride?: string, replaceExisting = true) => {
       const rawUrl = (urlOverride ?? sheetUrl).trim();
       if (!rawUrl) {
         setSyncError('Paste your Google Sheets link first.');
