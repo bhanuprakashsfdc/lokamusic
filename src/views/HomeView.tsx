@@ -1,9 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLoka } from '../context/LokaContext';
-import { ARTISTS, IMAGES, INDIAN_REGIONS, TRACKS } from '../data/catalog';
+import { ARTISTS, formatTime, IMAGES, INDIAN_REGIONS, TRACKS } from '../data/catalog';
 import { Track } from '../types/music';
 import { ArtworkImg } from '../components/ArtworkImg';
 import { MaterialIcon } from '../components/MaterialIcon';
+
+const VIBE_RADIOS = [
+  { id: 'Focus', icon: 'psychology', label: 'Focus Radio' },
+  { id: 'Late Night', icon: 'nights_stay', label: 'Late Night' },
+  { id: 'Workout', icon: 'fitness_center', label: 'Workout Pump' },
+  { id: 'Chill', icon: 'spa', label: 'Chill Mix' },
+];
 
 export const HomeView: React.FC = () => {
   const {
@@ -17,10 +24,16 @@ export const HomeView: React.FC = () => {
     togglePlayPause,
     playTrack,
     playList,
+    playVibeRadio,
+    playSurpriseMe,
+    resumeSession,
+    resumeLastSession,
+    dismissResumeSession,
     likedTrackIds,
     toggleLikeTrack,
     audioQuality,
     hasSheetData,
+    allTracks,
     youtubeTracks,
     catalogTracks,
     catalogArtists,
@@ -57,6 +70,56 @@ export const HomeView: React.FC = () => {
     if (!hasSheetData) return [];
     return playlists.slice(0, 3);
   }, [hasSheetData, playlists]);
+
+  const resumeTrack = useMemo(
+    () => (resumeSession ? allTracks.find((t) => t.id === resumeSession.trackId) ?? null : null),
+    [allTracks, resumeSession]
+  );
+
+  // Build Smart Auto-Mixes with 2x2 dynamic artwork collages per Sheet Tab / Artist / Mood (#3)
+  const smartAutoMixes = useMemo(() => {
+    const mixes: Array<{
+      id: string;
+      title: string;
+      subtitle: string;
+      trackIds: string[];
+      covers: string[];
+    }> = [];
+
+    if (hasSheetData) {
+      const tabPlaylists = playlists.filter((p) => p.id.startsWith('sheet-tab-')).slice(0, 4);
+      for (const pl of tabPlaylists) {
+        const plTracks = pl.trackIds
+          .map((id) => youtubeTracks.find((t) => t.id === id))
+          .filter((t): t is Track => Boolean(t));
+        const covers = plTracks.slice(0, 4).map((t) => t.coverUrl).filter(Boolean);
+        while (covers.length > 0 && covers.length < 4) covers.push(covers[0]);
+        mixes.push({
+          id: pl.id,
+          title: `Daily Mix · ${pl.title}`,
+          subtitle: `${plTracks.length} songs · Auto-curated from sheet tab`,
+          trackIds: pl.trackIds,
+          covers: covers.length > 0 ? covers : [pl.coverUrl],
+        });
+      }
+    } else {
+      for (const pl of playlists.slice(0, 4)) {
+        const plTracks = pl.trackIds
+          .map((id) => allTracks.find((t) => t.id === id))
+          .filter((t): t is Track => Boolean(t));
+        const covers = plTracks.slice(0, 4).map((t) => t.coverUrl).filter(Boolean);
+        while (covers.length > 0 && covers.length < 4) covers.push(covers[0]);
+        mixes.push({
+          id: pl.id,
+          title: pl.title,
+          subtitle: pl.subtitle,
+          trackIds: pl.trackIds,
+          covers: covers.length > 0 ? covers : [pl.coverUrl],
+        });
+      }
+    }
+    return mixes;
+  }, [allTracks, hasSheetData, playlists, youtubeTracks]);
 
   const topSheetArtist = hasSheetData ? catalogArtists[0] ?? null : null;
 
@@ -391,6 +454,140 @@ export const HomeView: React.FC = () => {
           )}
         </div>
       </section>
+
+      {/* Resume Last Listening Session Banner (#20) */}
+      {resumeTrack && resumeSession && (
+        <section className="rounded-2xl bg-elevated/75 backdrop-blur-xl border border-brand-primary/35 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <ArtworkImg
+              src={resumeTrack.coverUrl}
+              alt={resumeTrack.title}
+              className="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/10"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="font-caption text-[11px] font-semibold uppercase tracking-wider text-brand-primary">
+                Resume Where You Left Off · {formatTime(resumeSession.progressSec)}
+              </p>
+              <p className="font-title text-[15px] font-semibold text-text-primary truncate">
+                {resumeTrack.title} — {resumeTrack.artistName}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={resumeLastSession}
+              className="px-4 py-2 rounded-full bg-brand-primary hover:bg-brand-hover text-on-brand-primary font-label text-[13px] font-semibold inline-flex items-center gap-1.5"
+            >
+              <MaterialIcon name="play_arrow" filled className="text-[18px]" />
+              <span>Resume</span>
+            </button>
+            <button
+              type="button"
+              onClick={dismissResumeSession}
+              aria-label="Dismiss resume banner"
+              className="w-9 h-9 rounded-full bg-surface/80 text-text-secondary hover:text-text-primary flex items-center justify-center"
+            >
+              <MaterialIcon name="close" className="text-[18px]" />
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Vibe Radio Generator (#1) & Surprise Me Roulette (#2) */}
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-headline text-[18px] lg:text-[22px] font-bold tracking-tight text-text-primary">
+            Instant Vibe Radios
+          </h2>
+          <button
+            type="button"
+            onClick={playSurpriseMe}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-primary/15 border border-brand-primary/45 text-brand-primary hover:bg-brand-primary hover:text-on-brand-primary font-label text-[13px] font-semibold transition-colors min-h-[40px]"
+          >
+            <MaterialIcon name="casino" className="text-[18px]" />
+            <span>Surprise Me</span>
+          </button>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {VIBE_RADIOS.map((vibe) => (
+            <button
+              key={vibe.id}
+              type="button"
+              onClick={() => playVibeRadio(vibe.id)}
+              className="min-w-0 rounded-2xl bg-surface/80 hover:bg-elevated border border-white/10 hover:border-brand-primary/50 p-3.5 flex items-center gap-3 text-left transition-colors group"
+            >
+              <div className="w-10 h-10 rounded-xl bg-brand-primary/15 text-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand-primary flex items-center justify-center shrink-0 transition-colors">
+                <MaterialIcon name={vibe.icon} className="text-[20px]" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-label text-[14px] font-semibold text-text-primary truncate">
+                  {vibe.label}
+                </p>
+                <p className="font-caption text-[11px] text-text-secondary truncate">
+                  Endless auto-queue
+                </p>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Smart Auto-Mixes with 2x2 Artwork Collages (#3) */}
+      {smartAutoMixes.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-headline text-[20px] lg:text-[26px] font-bold tracking-tight text-text-primary">
+              Smart Daily Auto-Mixes
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 items-stretch">
+            {smartAutoMixes.map((mix) => (
+              <div
+                key={mix.id}
+                className="min-w-0 overflow-hidden group rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-3.5 flex flex-col gap-2.5 transition-colors"
+              >
+                <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-surface">
+                  <button
+                    type="button"
+                    onClick={() => navigate('playlist', { id: mix.id })}
+                    className="w-full h-full grid grid-cols-2 grid-rows-2 gap-0.5"
+                    aria-label={`Open ${mix.title}`}
+                  >
+                    {mix.covers.slice(0, 4).map((src, idx) => (
+                      <ArtworkImg
+                        key={`${mix.id}-c-${idx}`}
+                        src={src}
+                        alt={mix.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ))}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => playList(mix.trackIds, true)}
+                    aria-label={`Shuffle play ${mix.title}`}
+                    className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-brand-primary text-on-brand-primary flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                  >
+                    <MaterialIcon name="play_arrow" filled className="text-[22px]" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('playlist', { id: mix.id })}
+                  title={mix.title}
+                  className="font-title text-[15px] font-semibold text-text-primary hover:text-brand-primary truncate text-left w-full"
+                >
+                  {mix.title}
+                </button>
+                <p className="font-caption text-[12px] text-text-secondary truncate w-full">
+                  {mix.subtitle}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Recently Played */}
       <section className="flex flex-col gap-4">

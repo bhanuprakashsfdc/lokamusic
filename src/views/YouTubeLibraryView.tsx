@@ -19,14 +19,26 @@ const SHEET_GENRE_BUCKETS = [
   'Lo-Fi / Chill',
 ];
 
+const QUICK_TAGS = ['Gym', 'Focus', 'Late Night', 'Road Trip', 'Banger'];
+
 export const YouTubeLibraryView: React.FC = () => {
   const {
     youtubeTracks,
     currentTrack,
     isPlaying,
     likedTrackIds,
+    hiddenTrackIds,
+    trackRatings,
+    setTrackRating,
+    trackTags,
+    toggleTrackTag,
+    toggleHideTrack,
     sheetUrl,
     setSheetUrl,
+    savedSheets,
+    saveSheetProfile,
+    switchSavedSheet,
+    removeSavedSheet,
     sheetTabs,
     isSyncingSheet,
     lastSyncInfo,
@@ -37,9 +49,11 @@ export const YouTubeLibraryView: React.FC = () => {
     removeYouTubeTrack,
     playTrack,
     playList,
+    playTabMashup,
     togglePlayPause,
     toggleLikeTrack,
     addToQueue,
+    playNext,
     showToast,
   } = useLoka();
 
@@ -47,10 +61,20 @@ export const YouTubeLibraryView: React.FC = () => {
   const [urlInput, setUrlInput] = useState(sheetUrl);
   const [selectedTab, setSelectedTab] = useState<string>('All');
   const [selectedGenre, setSelectedGenre] = useState<string>('All');
+  const [minRating, setMinRating] = useState<number>(0);
+  const [selectedTag, setSelectedTag] = useState<string>('All');
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [pasteModalOpen, setPasteModalOpen] = useState(false);
   const [pastedRowsText, setPastedRowsText] = useState('');
+
+  // Multi-Sheet Switcher (#4)
+  const [saveProfileOpen, setSaveProfileOpen] = useState(false);
+  const [profileName, setProfileName] = useState('');
+
+  // Cross-Tab Mashup (#5)
+  const [mashupMode, setMashupMode] = useState(false);
+  const [mashupTabs, setMashupTabs] = useState<string[]>([]);
 
   useEffect(() => {
     setUrlInput(sheetUrl);
@@ -82,15 +106,24 @@ export const YouTubeLibraryView: React.FC = () => {
 
   const previewVideoId = useMemo(() => extractYouTubeVideoId(ytUrl), [ytUrl]);
 
+  const allAvailableTags = useMemo(() => {
+    const tagSet = new Set<string>(QUICK_TAGS);
+    for (const tags of Object.values(trackTags)) {
+      for (const t of tags) tagSet.add(t);
+    }
+    return Array.from(tagSet);
+  }, [trackTags]);
+
   // Spreadsheet KPI metrics
   const stats = useMemo(() => {
-    const uniqueArtists = new Set(youtubeTracks.map((t) => t.artistName.toLowerCase())).size;
-    const favorites = youtubeTracks.filter((t) => likedTrackIds.includes(t.id)).length;
+    const visibleSource = youtubeTracks.filter((t) => !hiddenTrackIds.includes(t.id));
+    const uniqueArtists = new Set(visibleSource.map((t) => t.artistName.toLowerCase())).size;
+    const favorites = visibleSource.filter((t) => likedTrackIds.includes(t.id)).length;
     const genreCounts: Record<string, number> = {};
     for (const g of SHEET_GENRE_BUCKETS) genreCounts[g] = 0;
 
     const allGenreCounts: Record<string, number> = {};
-    for (const t of youtubeTracks) {
+    for (const t of visibleSource) {
       allGenreCounts[t.genre] = (allGenreCounts[t.genre] || 0) + 1;
       if (t.genre in genreCounts) {
         genreCounts[t.genre] += 1;
@@ -99,29 +132,51 @@ export const YouTubeLibraryView: React.FC = () => {
     const topGenreEntry = Object.entries(allGenreCounts).sort((a, b) => b[1] - a[1])[0];
 
     return {
-      totalSongs: youtubeTracks.length,
+      totalSongs: visibleSource.length,
       uniqueArtists,
       favorites,
       topGenre: topGenreEntry ? topGenreEntry[0] : '—',
       genreCounts,
     };
-  }, [likedTrackIds, youtubeTracks]);
+  }, [hiddenTrackIds, likedTrackIds, youtubeTracks]);
 
   const filteredTracks = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     return youtubeTracks.filter((t) => {
+      if (hiddenTrackIds.includes(t.id)) return false;
       const matchesTab = selectedTab === 'All' || t.sheetTab === selectedTab;
       const matchesGenre = selectedGenre === 'All' || t.genre === selectedGenre;
+      const rating = trackRatings[t.id] ?? 0;
+      const matchesRating = minRating === 0 || rating >= minRating;
+      const tags = trackTags[t.id] ?? [];
+      const matchesTag = selectedTag === 'All' || tags.includes(selectedTag);
       const matchesQuery =
         !q ||
         t.title.toLowerCase().includes(q) ||
         t.artistName.toLowerCase().includes(q) ||
         t.genre.toLowerCase().includes(q) ||
         (t.sheetTab ?? '').toLowerCase().includes(q) ||
-        (t.notes ?? '').toLowerCase().includes(q);
-      return matchesTab && matchesGenre && matchesQuery;
+        (t.notes ?? '').toLowerCase().includes(q) ||
+        tags.some((tag) => tag.toLowerCase().includes(q));
+      return matchesTab && matchesGenre && matchesRating && matchesTag && matchesQuery;
     });
-  }, [searchTerm, selectedGenre, selectedTab, youtubeTracks]);
+  }, [
+    hiddenTrackIds,
+    minRating,
+    searchTerm,
+    selectedGenre,
+    selectedTab,
+    selectedTag,
+    trackRatings,
+    trackTags,
+    youtubeTracks,
+  ]);
+
+  const toggleMashupTab = (tabName: string) => {
+    setMashupTabs((prev) =>
+      prev.includes(tabName) ? prev.filter((t) => t !== tabName) : [...prev, tabName]
+    );
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -202,6 +257,14 @@ export const YouTubeLibraryView: React.FC = () => {
     playTrack(created.id, [created.id, ...youtubeTracks.map((t) => t.id)]);
   };
 
+  const handleSaveSheetProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profileName.trim() || !urlInput.trim()) return;
+    saveSheetProfile(profileName.trim(), urlInput.trim());
+    setProfileName('');
+    setSaveProfileOpen(false);
+  };
+
   return (
     <div className="flex flex-col gap-8">
       {/* Header */}
@@ -214,7 +277,7 @@ export const YouTubeLibraryView: React.FC = () => {
             LokaMusic YouTube Sheet
           </h1>
           <p className="font-body text-[15px] text-text-secondary">
-            Connect your Google Sheet, import or export CSVs, and stream YouTube tracks directly in LOKA.
+            Switch between multiple Google Sheets, blend cross-tab mashups, and organize tracks with stars &amp; tags.
           </p>
         </div>
 
@@ -227,14 +290,14 @@ export const YouTubeLibraryView: React.FC = () => {
             <MaterialIcon name="add" className="text-[20px]" />
             <span>Add YouTube Song</span>
           </button>
-          {youtubeTracks.length > 0 && (
+          {filteredTracks.length > 0 && (
             <button
               type="button"
               onClick={() => playList(filteredTracks.map((t) => t.id), false)}
               className="px-5 py-2.5 rounded-full bg-elevated/80 border border-white/10 hover:bg-elevated text-text-primary font-label text-[14px] font-semibold min-h-[44px] inline-flex items-center gap-2 transition-colors whitespace-nowrap"
             >
               <MaterialIcon name="play_arrow" filled className="text-[20px]" />
-              <span>Play All</span>
+              <span>Play Filtered ({filteredTracks.length})</span>
             </button>
           )}
         </div>
@@ -273,15 +336,15 @@ export const YouTubeLibraryView: React.FC = () => {
         </div>
       </section>
 
-      {/* Google Sheets Link & CSV Import/Export Panel */}
+      {/* Google Sheets Link, Multi-Sheet Switcher (#4) & Cross-Tab Mashup (#5) */}
       <section className="rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 p-6 flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-headline text-[20px] font-semibold text-text-primary">
-              Google Sheet &amp; CSV Sync
+              Google Sheet &amp; Multi-Sheet Switcher
             </h2>
             <p className="font-caption text-[13px] text-text-secondary">
-              No API key required. Automatically scans and loads all sheets/tabs inside your Google Sheet link (share as &ldquo;Anyone with the link → Viewer&rdquo;). On Vercel, set <span className="font-mono text-text-primary">GOOGLE_SHEET_URL</span> in Environment Variables to load it automatically for everyone.
+              No API key required. Save multiple sheets (Gym, Telugu, Focus, Party) and switch libraries in one tap.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -297,38 +360,116 @@ export const YouTubeLibraryView: React.FC = () => {
                 href={safeSheetHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-4 py-2 rounded-full bg-surface/80 border border-white/10 hover:bg-surface text-text-primary font-label text-[13px] font-semibold min-h-[40px] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                className="px-3.5 py-2 rounded-full bg-surface/80 border border-white/10 hover:bg-surface text-text-primary font-label text-[13px] font-semibold min-h-[40px] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
               >
-                <MaterialIcon name="open_in_new" className="text-[18px]" />
+                <MaterialIcon name="open_in_new" className="text-[17px]" />
                 <span>Open Sheet</span>
               </a>
             )}
             <button
               type="button"
-              onClick={() => setPasteModalOpen(true)}
-              className="px-4 py-2 rounded-full bg-surface/80 border border-white/10 hover:bg-surface text-text-primary font-label text-[13px] font-semibold min-h-[40px] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              onClick={() => setSaveProfileOpen((v) => !v)}
+              className="px-3.5 py-2 rounded-full bg-surface/80 border border-white/10 hover:border-brand-primary/50 text-text-primary font-label text-[13px] font-semibold min-h-[40px] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <MaterialIcon name="content_paste" className="text-[18px]" />
+              <MaterialIcon name="bookmark_add" className="text-[17px] text-brand-primary" />
+              <span>Save Sheet</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPasteModalOpen(true)}
+              className="px-3.5 py-2 rounded-full bg-surface/80 border border-white/10 hover:bg-surface text-text-primary font-label text-[13px] font-semibold min-h-[40px] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            >
+              <MaterialIcon name="content_paste" className="text-[17px]" />
               <span>Paste Rows</span>
             </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="px-4 py-2 rounded-full bg-surface/80 border border-white/10 hover:bg-surface text-text-primary font-label text-[13px] font-semibold min-h-[40px] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              className="px-3.5 py-2 rounded-full bg-surface/80 border border-white/10 hover:bg-surface text-text-primary font-label text-[13px] font-semibold min-h-[40px] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <MaterialIcon name="upload_file" className="text-[18px]" />
+              <MaterialIcon name="upload_file" className="text-[17px]" />
               <span>Import CSV</span>
             </button>
             <button
               type="button"
               onClick={handleExportCsv}
-              className="px-4 py-2 rounded-full bg-surface/80 border border-white/10 hover:bg-surface text-text-primary font-label text-[13px] font-semibold min-h-[40px] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              className="px-3.5 py-2 rounded-full bg-surface/80 border border-white/10 hover:bg-surface text-text-primary font-label text-[13px] font-semibold min-h-[40px] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <MaterialIcon name="download" className="text-[18px]" />
+              <MaterialIcon name="download" className="text-[17px]" />
               <span>Export CSV</span>
             </button>
           </div>
         </div>
+
+        {/* Saved Sheet Profiles Bar (#4) */}
+        {(savedSheets.length > 0 || saveProfileOpen) && (
+          <div className="flex flex-col gap-3 p-3.5 rounded-xl bg-surface/70 border border-white/10">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-caption text-[12px] uppercase tracking-wider text-text-secondary inline-flex items-center gap-1 mr-1">
+                <MaterialIcon name="table_chart" className="text-[15px] text-brand-primary" />
+                Saved Sheets ({savedSheets.length}):
+              </span>
+              {savedSheets.map((profile) => {
+                const isActive = profile.url.trim() === sheetUrl.trim();
+                return (
+                  <div
+                    key={profile.id}
+                    className={`inline-flex items-center rounded-full border transition-colors ${
+                      isActive
+                        ? 'bg-brand-primary/15 border-brand-primary/50 text-brand-primary'
+                        : 'bg-elevated/80 border-white/10 text-text-primary'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      disabled={isSyncingSheet}
+                      onClick={() => {
+                        setSelectedTab('All');
+                        void switchSavedSheet(profile.id);
+                      }}
+                      className="pl-3.5 pr-2 py-1.5 font-label text-[12px] font-semibold inline-flex items-center gap-1.5 max-w-[200px]"
+                    >
+                      <span className="truncate">{profile.name}</span>
+                      {profile.trackCount > 0 && (
+                        <span className="opacity-75 shrink-0">· {profile.trackCount}</span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeSavedSheet(profile.id)}
+                      aria-label={`Remove ${profile.name}`}
+                      className="pr-2.5 pl-1 py-1.5 text-text-secondary hover:text-error transition-colors"
+                    >
+                      <MaterialIcon name="close" className="text-[14px]" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {saveProfileOpen && (
+              <form
+                onSubmit={handleSaveSheetProfile}
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-white/10"
+              >
+                <input
+                  type="text"
+                  required
+                  value={profileName}
+                  onChange={(e) => setProfileName(e.target.value)}
+                  placeholder="Profile name (e.g. Telugu Gym Mix, Chill Lo-Fi)"
+                  className="flex-1 rounded-full bg-elevated border border-white/10 px-4 py-2 text-[13px] text-text-primary placeholder:text-text-secondary focus:border-brand-primary focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-full bg-brand-primary hover:bg-brand-hover text-on-brand-primary font-label text-[13px] font-semibold whitespace-nowrap"
+                >
+                  Save Current URL
+                </button>
+              </form>
+            )}
+          </div>
+        )}
 
         <form
           onSubmit={(e) => {
@@ -370,43 +511,103 @@ export const YouTubeLibraryView: React.FC = () => {
           </p>
         )}
 
+        {/* Sheet Tabs + Cross-Tab Mashup Queue (#5) */}
         {sheetTabs.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
-            <span className="font-caption text-[12px] uppercase tracking-wider text-text-secondary mr-1">
-              Sheets ({sheetTabs.length}):
-            </span>
-            <button
-              type="button"
-              onClick={() => setSelectedTab('All')}
-              className={`px-3.5 py-1.5 rounded-full font-label text-[12px] font-semibold transition-colors whitespace-nowrap ${
-                selectedTab === 'All'
-                  ? 'bg-brand-primary text-on-brand-primary'
-                  : 'bg-surface/80 border border-white/10 text-text-primary hover:bg-surface'
-              }`}
-            >
-              All Sheets · {youtubeTracks.length}
-            </button>
-            {sheetTabs.map((tab) => (
-              <button
-                key={tab.gid}
-                type="button"
-                onClick={() => setSelectedTab(tab.name)}
-                title={`${tab.name} · ${tab.songCount}`}
-                className={`max-w-[220px] inline-flex items-center px-3.5 py-1.5 rounded-full font-label text-[12px] font-semibold transition-colors ${
-                  selectedTab === tab.name
-                    ? 'bg-brand-primary text-on-brand-primary'
-                    : 'bg-surface/80 border border-white/10 text-text-primary hover:bg-surface'
-                }`}
-              >
-                <span className="truncate">{tab.name}</span>
-                <span className="shrink-0 ml-1">· {tab.songCount}</span>
-              </button>
-            ))}
+          <div className="flex flex-col gap-3 pt-2 border-t border-white/10">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-caption text-[12px] uppercase tracking-wider text-text-secondary mr-1">
+                  Sheets ({sheetTabs.length}):
+                </span>
+                {!mashupMode && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTab('All')}
+                    className={`px-3.5 py-1.5 rounded-full font-label text-[12px] font-semibold transition-colors whitespace-nowrap ${
+                      selectedTab === 'All'
+                        ? 'bg-brand-primary text-on-brand-primary'
+                        : 'bg-surface/80 border border-white/10 text-text-primary hover:bg-surface'
+                    }`}
+                  >
+                    All Sheets · {stats.totalSongs}
+                  </button>
+                )}
+                {sheetTabs.map((tab) => {
+                  const isMashupChecked = mashupTabs.includes(tab.name);
+                  const isActiveTab = !mashupMode && selectedTab === tab.name;
+                  return (
+                    <button
+                      key={tab.gid}
+                      type="button"
+                      onClick={() =>
+                        mashupMode ? toggleMashupTab(tab.name) : setSelectedTab(tab.name)
+                      }
+                      title={`${tab.name} · ${tab.songCount}`}
+                      className={`max-w-[220px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-[12px] font-semibold transition-colors ${
+                        mashupMode
+                          ? isMashupChecked
+                            ? 'bg-brand-primary text-on-brand-primary'
+                            : 'bg-surface/80 border border-dashed border-white/25 text-text-secondary hover:text-text-primary'
+                          : isActiveTab
+                          ? 'bg-brand-primary text-on-brand-primary'
+                          : 'bg-surface/80 border border-white/10 text-text-primary hover:bg-surface'
+                      }`}
+                    >
+                      {mashupMode && (
+                        <MaterialIcon
+                          name={isMashupChecked ? 'check_box' : 'check_box_outline_blank'}
+                          className="text-[15px] shrink-0"
+                        />
+                      )}
+                      <span className="truncate">{tab.name}</span>
+                      <span className="shrink-0">· {tab.songCount}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {sheetTabs.length > 1 && (
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMashupMode((prev) => {
+                        const next = !prev;
+                        if (next && mashupTabs.length === 0) {
+                          setMashupTabs(sheetTabs.slice(0, 2).map((t) => t.name));
+                        }
+                        return next;
+                      });
+                    }}
+                    className={`px-3.5 py-1.5 rounded-full font-label text-[12px] font-semibold border transition-colors inline-flex items-center gap-1.5 whitespace-nowrap ${
+                      mashupMode
+                        ? 'bg-brand-primary/15 border-brand-primary/50 text-brand-primary'
+                        : 'bg-surface/80 border-white/10 text-text-secondary hover:text-text-primary'
+                    }`}
+                  >
+                    <MaterialIcon name="blender" className="text-[16px]" />
+                    <span>{mashupMode ? 'Done Blending' : 'Mashup Tabs'}</span>
+                  </button>
+
+                  {mashupMode && (
+                    <button
+                      type="button"
+                      disabled={mashupTabs.length < 2}
+                      onClick={() => playTabMashup(mashupTabs)}
+                      className="px-4 py-1.5 rounded-full bg-brand-primary hover:bg-brand-hover text-on-brand-primary font-label text-[12px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 whitespace-nowrap"
+                    >
+                      <MaterialIcon name="shuffle" className="text-[16px]" />
+                      <span>Play Blended Mashup ({mashupTabs.length})</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </section>
 
-      {/* Genre Breakdown & Filter */}
+      {/* Genre, Rating & Custom Tag Filters (#22) */}
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -448,11 +649,65 @@ export const YouTubeLibraryView: React.FC = () => {
               type="search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Filter YouTube songs..."
+              placeholder="Filter songs, notes, tags..."
               aria-label="Filter YouTube songs"
               className="w-full rounded-full bg-surface/80 border border-white/10 pl-10 pr-4 py-2 text-[14px] text-text-primary placeholder:text-text-secondary focus:border-brand-primary focus:outline-none min-h-[40px]"
             />
           </div>
+        </div>
+
+        {/* Rating & Personal Tag Filter Strip */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-caption text-[12px] uppercase tracking-wider text-text-secondary mr-1">
+            Rating:
+          </span>
+          {[
+            { label: 'Any', value: 0 },
+            { label: '4★+', value: 4 },
+            { label: '5★ Only', value: 5 },
+          ].map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setMinRating(opt.value)}
+              className={`px-3 py-1 rounded-full font-label text-[12px] font-semibold transition-colors whitespace-nowrap ${
+                minRating === opt.value
+                  ? 'bg-amber-400/20 border border-amber-400/60 text-amber-300'
+                  : 'bg-surface/80 border border-white/10 text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+
+          <span className="font-caption text-[12px] uppercase tracking-wider text-text-secondary ml-2 mr-1">
+            Tags:
+          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedTag('All')}
+            className={`px-3 py-1 rounded-full font-label text-[12px] font-semibold transition-colors whitespace-nowrap ${
+              selectedTag === 'All'
+                ? 'bg-brand-primary/20 border border-brand-primary/50 text-brand-primary'
+                : 'bg-surface/80 border border-white/10 text-text-secondary hover:text-text-primary'
+            }`}
+          >
+            All Tags
+          </button>
+          {allAvailableTags.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              onClick={() => setSelectedTag(selectedTag === tag ? 'All' : tag)}
+              className={`px-3 py-1 rounded-full font-label text-[12px] font-semibold transition-colors whitespace-nowrap ${
+                selectedTag === tag
+                  ? 'bg-brand-primary/20 border border-brand-primary/50 text-brand-primary'
+                  : 'bg-surface/80 border border-white/10 text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              #{tag}
+            </button>
+          ))}
         </div>
       </section>
 
@@ -466,27 +721,46 @@ export const YouTubeLibraryView: React.FC = () => {
             <h3 className="font-headline text-[20px] font-semibold text-text-primary">
               {youtubeTracks.length === 0
                 ? 'Your Personal YouTube Library is ready'
-                : 'No songs match this filter'}
+                : 'No songs match these filters'}
             </h3>
             <p className="font-body text-[15px] text-text-secondary max-w-md">
               {youtubeTracks.length === 0
-                ? 'Your uploaded LokaMusic CSV currently has 0 songs. Paste a YouTube link to start playing real YouTube tracks, or sync your Google Sheet once you add rows.'
-                : 'Try clearing your search or switching back to All genres.'}
+                ? 'Paste a YouTube link to start playing real YouTube tracks, or sync your Google Sheet.'
+                : 'Try clearing your search, star rating, or tag filters.'}
             </p>
-            <button
-              type="button"
-              onClick={() => setAddModalOpen(true)}
-              className="mt-1 px-6 py-2.5 rounded-full bg-brand-primary hover:bg-brand-hover text-on-brand-primary font-label text-[14px] font-semibold min-h-[44px] inline-flex items-center gap-2 transition-colors"
-            >
-              <MaterialIcon name="add" className="text-[20px]" />
-              <span>Add First YouTube Song</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
+              {(minRating > 0 || selectedTag !== 'All' || selectedGenre !== 'All' || searchTerm) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMinRating(0);
+                    setSelectedTag('All');
+                    setSelectedGenre('All');
+                    setSelectedTab('All');
+                    setSearchTerm('');
+                  }}
+                  className="px-5 py-2.5 rounded-full bg-elevated border border-white/10 text-text-primary font-label text-[14px] font-semibold min-h-[44px]"
+                >
+                  Reset Filters
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setAddModalOpen(true)}
+                className="px-6 py-2.5 rounded-full bg-brand-primary hover:bg-brand-hover text-on-brand-primary font-label text-[14px] font-semibold min-h-[44px] inline-flex items-center gap-2 transition-colors"
+              >
+                <MaterialIcon name="add" className="text-[20px]" />
+                <span>Add YouTube Song</span>
+              </button>
+            </div>
           </div>
         ) : (
           <div className="divide-y divide-border-subtle">
             {filteredTracks.map((track, idx) => {
               const active = currentTrack.id === track.id;
               const isLiked = likedTrackIds.includes(track.id);
+              const rating = trackRatings[track.id] ?? 0;
+              const tags = trackTags[track.id] ?? [];
               return (
                 <div
                   key={track.id}
@@ -546,19 +820,59 @@ export const YouTubeLibraryView: React.FC = () => {
                         {track.moods[0] ? ` · ${track.moods[0]}` : ''}
                         {track.notes ? ` · ${track.notes}` : ''}
                       </p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        {/* Quick inline star rating (#22) */}
+                        <div className="inline-flex items-center">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              onClick={() => setTrackRating(track.id, rating === star ? 0 : star)}
+                              aria-label={`Rate ${track.title} ${star} stars`}
+                              className={`p-0.5 transition-colors ${
+                                star <= rating
+                                  ? 'text-amber-400'
+                                  : 'text-text-muted/40 hover:text-amber-300'
+                              }`}
+                            >
+                              <MaterialIcon
+                                name="star"
+                                filled={star <= rating}
+                                className="text-[14px]"
+                              />
+                            </button>
+                          ))}
+                        </div>
+                        {tags.map((tag) => (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => toggleTrackTag(track.id, tag)}
+                            title={`Remove #${tag}`}
+                            className="px-2 py-0.5 rounded-full bg-brand-primary/15 border border-brand-primary/30 font-caption text-[11px] font-semibold text-brand-primary hover:bg-brand-primary/25"
+                          >
+                            #{tag}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-                    {track.youtubeVideoId && (
-                      <span className="hidden md:inline font-mono text-[12px] text-text-muted tabular-nums">
-                        {track.youtubeVideoId}
-                      </span>
-                    )}
+                  <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => playNext(track.id)}
+                      aria-label={`Play ${track.title} next`}
+                      title="Play Next"
+                      className="hidden sm:inline-flex p-2 text-text-secondary hover:text-text-primary rounded-full"
+                    >
+                      <MaterialIcon name="queue_play_next" className="text-[19px]" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => addToQueue(track.id)}
                       aria-label={`Add ${track.title} to queue`}
+                      title="Add to Queue"
                       className="p-2 text-text-secondary hover:text-text-primary rounded-full"
                     >
                       <MaterialIcon name="playlist_add" className="text-[20px]" />
@@ -572,6 +886,15 @@ export const YouTubeLibraryView: React.FC = () => {
                       }`}
                     >
                       <MaterialIcon name="favorite" filled={isLiked} className="text-[20px]" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleHideTrack(track.id)}
+                      aria-label={`Hide ${track.title}`}
+                      title="Not Interested (Hide)"
+                      className="hidden sm:inline-flex p-2 text-text-secondary hover:text-warning rounded-full transition-colors"
+                    >
+                      <MaterialIcon name="visibility_off" className="text-[18px]" />
                     </button>
                     <button
                       type="button"

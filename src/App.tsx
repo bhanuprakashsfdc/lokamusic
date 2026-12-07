@@ -5,6 +5,12 @@ import { PlaybackDock } from './components/PlaybackDock';
 import { RightNowPlayingPanel } from './components/RightNowPlayingPanel';
 import { Sidebar } from './components/Sidebar';
 import { YouTubeAudioBridge } from './components/YouTubeAudioBridge';
+import { GymLockOverlay } from './components/GymLockOverlay';
+import { CarModeOverlay } from './components/CarModeOverlay';
+import { FloatingPipVideo } from './components/FloatingPipVideo';
+import { CommandPalette } from './components/CommandPalette';
+import { PomodoroWidget } from './components/PomodoroWidget';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { AlbumDetailsView } from './views/AlbumDetailsView';
 import { ArtistProfileView } from './views/ArtistProfileView';
 import { ExploreView } from './views/ExploreView';
@@ -63,6 +69,12 @@ const LokaShell: React.FC = () => {
   return (
     <div className="bg-canvas text-text-primary font-body min-h-screen relative overflow-x-hidden">
       <YouTubeAudioBridge />
+      <GymLockOverlay />
+      <CarModeOverlay />
+      <FloatingPipVideo />
+      <PomodoroWidget />
+      <CommandPalette />
+      <OfflineIndicator />
       {/* Ambient warm lighting */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
         <div className="absolute -top-40 -left-24 w-96 h-96 rounded-full bg-brand-primary/10 blur-3xl" />

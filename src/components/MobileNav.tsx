@@ -3,9 +3,10 @@ import { useLoka } from '../context/LokaContext';
 import { USER_PROFILE } from '../data/catalog';
 import { ArtworkImg } from './ArtworkImg';
 import { MaterialIcon } from './MaterialIcon';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export const MobileHeader: React.FC = () => {
-  const { navigate } = useLoka();
+  const { navigate, setCarModeOpen, setCommandPaletteOpen } = useLoka();
   return (
     <header className="lg:hidden sticky top-0 z-30 bg-canvas/85 backdrop-blur-xl px-4 py-2.5 flex items-center justify-between border-b border-white/5">
       <button
@@ -18,20 +19,29 @@ export const MobileHeader: React.FC = () => {
         </div>
         <span className="font-headline text-[20px] font-semibold text-text-primary">LOKA</span>
       </button>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
+        <PWAInstallButton compact />
         <button
           type="button"
-          onClick={() => navigate('search')}
-          aria-label="Search"
-          className="w-11 h-11 rounded-full bg-elevated/70 flex items-center justify-center text-text-primary"
+          onClick={() => setCarModeOpen(true)}
+          aria-label="Car Driving Mode"
+          className="w-10 h-10 rounded-full bg-elevated/70 flex items-center justify-center text-text-primary"
+        >
+          <MaterialIcon name="directions_car" className="text-[19px]" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setCommandPaletteOpen(true)}
+          aria-label="Quick Search & Commands"
+          className="w-10 h-10 rounded-full bg-elevated/70 flex items-center justify-center text-text-primary"
         >
           <MaterialIcon name="search" className="text-[20px]" />
         </button>
         <button
           type="button"
           onClick={() => navigate('profile')}
-          aria-label="Profile"
-          className="w-11 h-11 rounded-full overflow-hidden border border-white/10"
+          aria-label="Profile & Wrapped Stats"
+          className="w-10 h-10 rounded-full overflow-hidden border border-white/10"
         >
           <ArtworkImg
             src={USER_PROFILE.avatarUrl}
@@ -45,7 +55,7 @@ export const MobileHeader: React.FC = () => {
 };
 
 export const MobileNavAndMiniPlayer: React.FC = () => {
-  const { route, navigate, currentTrack, isPlaying, togglePlayPause } = useLoka();
+  const { route, navigate, currentTrack, isPlaying, togglePlayPause, setGymLockOpen } = useLoka();
 
   const isCurrent = (name: string) => route.name === name;
 
@@ -71,6 +81,15 @@ export const MobileNavAndMiniPlayer: React.FC = () => {
               {currentTrack.artistName}
             </p>
           </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setGymLockOpen(true)}
+          aria-label="Gym Pocket Lock Mode"
+          title="Gym Pocket Lock (keep playing with black locked screen)"
+          className="w-10 h-10 rounded-full bg-elevated/90 border border-white/10 text-brand-primary hover:bg-elevated flex items-center justify-center shrink-0 transition-colors"
+        >
+          <MaterialIcon name="fitness_center" className="text-[19px]" />
         </button>
         <button
           type="button"

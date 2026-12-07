@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useLoka } from '../context/LokaContext';
 import { formatTime } from '../data/catalog';
 import { ArtworkImg } from '../components/ArtworkImg';
@@ -12,10 +12,15 @@ export const QueueView: React.FC = () => {
     recentlyPlayedIds,
     playTrack,
     moveQueueItem,
+    reorderQueue,
     removeFromQueue,
     clearQueue,
+    saveQueueAsPlaylist,
     navigate,
   } = useLoka();
+
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [overIdx, setOverIdx] = useState<number | null>(null);
 
   const nextTracks = queueIds
     .map((id, idx) => ({
@@ -30,20 +35,42 @@ export const QueueView: React.FC = () => {
     .map((id) => allTracks.find((t) => t.id === id))
     .filter((t): t is NonNullable<typeof t> => Boolean(t));
 
+  const handleSaveQueue = () => {
+    const created = saveQueueAsPlaylist();
+    if (created) {
+      navigate('playlist', { id: created.id });
+    }
+  };
+
   return (
     <div className="max-w-[1040px] mx-auto w-full flex flex-col gap-8">
-      <header className="flex items-center justify-between gap-4">
-        <h1 className="font-headline text-[28px] font-bold tracking-tight text-text-primary">
-          Play Queue
-        </h1>
-        <button
-          type="button"
-          onClick={clearQueue}
-          disabled={queueIds.length === 0}
-          className="px-4 py-2 rounded-full bg-elevated/70 border border-white/10 text-text-secondary hover:text-text-primary font-label text-[14px] font-semibold min-h-[44px] disabled:opacity-40 transition-colors"
-        >
-          Clear queue
-        </button>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-headline text-[28px] font-bold tracking-tight text-text-primary">
+            Smart Play Queue
+          </h1>
+          <p className="font-caption text-[13px] text-text-secondary">
+            Drag and drop tracks to reorder upcoming songs or save your queue as a local playlist.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleSaveQueue}
+            className="px-4 py-2 rounded-full bg-brand-primary/15 border border-brand-primary/40 text-brand-primary hover:bg-brand-primary hover:text-on-brand-primary font-label text-[13px] font-semibold min-h-[42px] inline-flex items-center gap-1.5 transition-colors"
+          >
+            <MaterialIcon name="playlist_add" className="text-[18px]" />
+            <span>Save Queue as Playlist</span>
+          </button>
+          <button
+            type="button"
+            onClick={clearQueue}
+            disabled={queueIds.length === 0}
+            className="px-4 py-2 rounded-full bg-elevated/70 border border-white/10 text-text-secondary hover:text-text-primary font-label text-[13px] font-semibold min-h-[42px] disabled:opacity-40 transition-colors"
+          >
+            Clear queue
+          </button>
+        </div>
       </header>
 
       {/* Now Playing */}
@@ -84,23 +111,58 @@ export const QueueView: React.FC = () => {
         </div>
       </section>
 
-      {/* Next Up */}
+      {/* Next Up (Drag & Drop Reorderable) */}
       <section className="flex flex-col gap-3">
-        <h2 className="font-label text-[14px] font-semibold text-text-secondary uppercase tracking-wider">
-          Next Up
-        </h2>
+        <div className="flex items-center justify-between">
+          <h2 className="font-label text-[14px] font-semibold text-text-secondary uppercase tracking-wider">
+            Next Up ({nextTracks.length})
+          </h2>
+          {nextTracks.length > 1 && (
+            <span className="font-caption text-[12px] text-text-muted">
+              Drag handle or use arrows to reorder
+            </span>
+          )}
+        </div>
         <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle">
           {nextTracks.length === 0 ? (
             <div className="p-6 text-center text-text-secondary font-body text-[15px]">
-              Your upcoming queue is empty. Add songs from Home, Search, or Playlists.
+              Your upcoming queue is empty. Add songs or tap &ldquo;Play Next&rdquo; from Home, Search, or Playlists.
             </div>
           ) : (
             nextTracks.map(({ queueIdx, track }) => (
               <div
                 key={`${track.id}-${queueIdx}`}
-                className="flex items-center justify-between gap-2 sm:gap-4 p-3 sm:p-4 hover:bg-elevated/50 transition-colors overflow-hidden"
+                draggable
+                onDragStart={() => setDragIdx(queueIdx)}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (overIdx !== queueIdx) setOverIdx(queueIdx);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (dragIdx !== null && dragIdx !== queueIdx) {
+                    reorderQueue(dragIdx, queueIdx);
+                  }
+                  setDragIdx(null);
+                  setOverIdx(null);
+                }}
+                onDragEnd={() => {
+                  setDragIdx(null);
+                  setOverIdx(null);
+                }}
+                className={`flex items-center justify-between gap-2 sm:gap-4 p-3 sm:p-4 transition-colors overflow-hidden ${
+                  overIdx === queueIdx && dragIdx !== queueIdx
+                    ? 'bg-brand-primary/15 border-t-2 border-brand-primary'
+                    : 'hover:bg-elevated/50'
+                }`}
               >
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden">
+                  <span
+                    className="text-text-muted hover:text-text-primary cursor-grab active:cursor-grabbing shrink-0"
+                    title="Drag to reorder"
+                  >
+                    <MaterialIcon name="drag_indicator" className="text-[19px]" />
+                  </span>
                   <div className="flex flex-col shrink-0">
                     <button
                       type="button"
@@ -166,10 +228,10 @@ export const QueueView: React.FC = () => {
         </div>
       </section>
 
-      {/* Recently Played */}
+      {/* Recently Played History (Up to 50 tracks #20) */}
       <section className="flex flex-col gap-3">
         <h2 className="font-label text-[14px] font-semibold text-text-secondary uppercase tracking-wider">
-          Recently Played
+          Recently Played History ({recentTracks.length})
         </h2>
         <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle">
           {recentTracks.map((track) => (

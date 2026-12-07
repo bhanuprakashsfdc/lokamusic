@@ -3,29 +3,41 @@ import { useLoka } from '../context/LokaContext';
 import { USER_PROFILE } from '../data/catalog';
 import { ArtworkImg } from './ArtworkImg';
 import { MaterialIcon } from './MaterialIcon';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export const Sidebar: React.FC = () => {
-  const { route, navigate } = useLoka();
+  const { route, navigate, playlists, pinnedPlaylistIds, setCommandPaletteOpen } = useLoka();
 
   const isCurrent = (name: string) => route.name === name;
+  const pinnedPlaylists = playlists.filter((p) => pinnedPlaylistIds.includes(p.id));
 
   return (
     <aside className="hidden lg:flex flex-col w-64 shrink-0 p-4 min-h-screen">
       <div className="sticky top-4 rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-4 flex flex-col justify-between gap-6 min-h-[calc(100vh-120px)]">
         <div className="flex flex-col gap-6">
-          {/* Brand */}
-          <button
-            type="button"
-            onClick={() => navigate('home')}
-            className="flex items-center gap-2 px-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary rounded-lg"
-          >
-            <div className="w-9 h-9 rounded-full bg-brand-primary flex items-center justify-center text-on-brand-primary shrink-0">
-              <MaterialIcon name="graphic_eq" filled className="text-[20px]" />
-            </div>
-            <span className="font-headline text-[20px] font-semibold leading-[26px] tracking-tight text-text-primary">
-              LOKA
-            </span>
-          </button>
+          {/* Brand + Quick Command Palette */}
+          <div className="flex items-center justify-between gap-2 px-1">
+            <button
+              type="button"
+              onClick={() => navigate('home')}
+              className="flex items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary rounded-lg"
+            >
+              <div className="w-9 h-9 rounded-full bg-brand-primary flex items-center justify-center text-on-brand-primary shrink-0">
+                <MaterialIcon name="graphic_eq" filled className="text-[20px]" />
+              </div>
+              <span className="font-headline text-[20px] font-semibold leading-[26px] tracking-tight text-text-primary">
+                LOKA
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCommandPaletteOpen(true)}
+              title="Command Palette (Cmd/Ctrl + K)"
+              className="px-2 py-1 rounded-lg bg-elevated border border-white/10 font-mono text-[11px] text-text-secondary hover:text-brand-primary transition-colors"
+            >
+              ⌘K
+            </button>
+          </div>
 
           {/* Primary Nav */}
           <nav aria-label="Primary">
@@ -169,9 +181,34 @@ export const Sidebar: React.FC = () => {
               </li>
             </ul>
           </div>
+
+          {/* Pinned Local Playlists */}
+          {pinnedPlaylists.length > 0 && (
+            <div className="flex flex-col gap-1 pt-2 border-t border-border-subtle">
+              <span className="font-caption text-[12px] font-medium text-text-secondary px-4 py-1 uppercase tracking-wider">
+                Pinned Mixes
+              </span>
+              <ul className="flex flex-col gap-1">
+                {pinnedPlaylists.map((pl) => (
+                  <li key={pl.id}>
+                    <button
+                      type="button"
+                      onClick={() => navigate('playlist', { id: pl.id })}
+                      className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-text-secondary hover:text-text-primary hover:bg-elevated/60 text-left transition-colors"
+                    >
+                      <MaterialIcon name="push_pin" className="text-[15px] text-brand-primary shrink-0" />
+                      <span className="font-label text-[13px] truncate">{pl.title}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
 
-        {/* User Profile Footer */}
+        {/* PWA Install + Local Profile Footer */}
+        <div className="flex flex-col gap-2">
+          <PWAInstallButton />
         <div className="flex items-center gap-2 p-2 rounded-xl bg-elevated/60 hover:bg-elevated border border-white/5 transition-colors duration-180">
           <button
             type="button"
@@ -200,6 +237,7 @@ export const Sidebar: React.FC = () => {
           >
             <MaterialIcon name="settings" className="text-[18px]" />
           </button>
+        </div>
         </div>
       </div>
     </aside>

@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useLoka } from '../context/LokaContext';
 import { formatTime } from '../data/catalog';
 import { ArtworkImg } from './ArtworkImg';
-import { DevicePickerModal } from './DevicePickerModal';
 import { MaterialIcon } from './MaterialIcon';
 
 export const PlaybackDock: React.FC = () => {
@@ -22,10 +21,13 @@ export const PlaybackDock: React.FC = () => {
     toggleShuffle,
     cycleRepeat,
     toggleLikeTrack,
+    pipVideoOpen,
+    setPipVideoOpen,
+    setGymLockOpen,
+    setCarModeOpen,
+    setPomodoroOpen,
     navigate,
   } = useLoka();
-
-  const [deviceModalOpen, setDeviceModalOpen] = useState(false);
 
   const isLiked = likedTrackIds.includes(currentTrack.id);
   const progressPct = Math.min(100, Math.max(0, (progressSec / currentTrack.durationSec) * 100));
@@ -164,14 +166,48 @@ export const PlaybackDock: React.FC = () => {
         </div>
 
         {/* Right: Extra Controls */}
-        <div className="flex items-center justify-end gap-2 w-1/4">
+        <div className="flex items-center justify-end gap-1 w-1/4">
+          {currentTrack.youtubeVideoId && (
+            <button
+              type="button"
+              onClick={() => setPipVideoOpen(!pipVideoOpen)}
+              aria-label="Floating Picture-in-Picture Video"
+              title="Floating Mini Video (V)"
+              className={`p-2 rounded-lg transition-colors ${
+                pipVideoOpen
+                  ? 'text-brand-primary bg-brand-primary/15'
+                  : 'text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              <MaterialIcon name="picture_in_picture_alt" className="text-[19px]" />
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => navigate('lyrics')}
-            aria-label="Lyrics"
-            className="text-text-secondary hover:text-text-primary p-2 rounded-lg transition-colors"
+            onClick={() => setPomodoroOpen(true)}
+            aria-label="Pomodoro Focus Timer"
+            title="Pomodoro 25/5 Focus Player"
+            className="text-text-secondary hover:text-brand-primary p-2 rounded-lg transition-colors"
           >
-            <MaterialIcon name="lyrics" className="text-[20px]" />
+            <MaterialIcon name="timer" className="text-[19px]" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setCarModeOpen(true)}
+            aria-label="Car Driving Mode"
+            title="Car / Driving Mode"
+            className="text-text-secondary hover:text-brand-primary p-2 rounded-lg transition-colors"
+          >
+            <MaterialIcon name="directions_car" className="text-[19px]" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setGymLockOpen(true)}
+            aria-label="Gym Pocket Lock"
+            title="Gym Pocket Lock Mode"
+            className="text-brand-primary hover:bg-brand-primary/15 p-2 rounded-lg transition-colors"
+          >
+            <MaterialIcon name="fitness_center" className="text-[19px]" />
           </button>
           <button
             type="button"
@@ -180,14 +216,6 @@ export const PlaybackDock: React.FC = () => {
             className="text-text-secondary hover:text-text-primary p-2 rounded-lg transition-colors"
           >
             <MaterialIcon name="queue_music" className="text-[20px]" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setDeviceModalOpen(true)}
-            aria-label="Connect device"
-            className="text-success hover:brightness-110 p-2 rounded-lg transition-colors"
-          >
-            <MaterialIcon name="speaker_group" className="text-[20px]" />
           </button>
           <div className="flex items-center gap-1.5 w-24">
             <button
@@ -229,8 +257,6 @@ export const PlaybackDock: React.FC = () => {
           </button>
         </div>
       </footer>
-
-      <DevicePickerModal open={deviceModalOpen} onClose={() => setDeviceModalOpen(false)} />
     </>
   );
 };

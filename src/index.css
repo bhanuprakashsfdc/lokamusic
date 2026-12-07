@@ -127,3 +127,16 @@ input[type="range"].loka-range:focus {
   animation: eq-bar 0.9s ease-in-out infinite 0.3s;
   transform-origin: bottom;
 }
+
+@keyframes loka-vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-vinyl-spin {
+  animation: loka-vinyl-spin 14s linear infinite;
+}

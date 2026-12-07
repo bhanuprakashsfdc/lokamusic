@@ -46,6 +46,8 @@ export interface Track {
   lyrics: LyricLine[];
   youtubeUrl?: string;
   youtubeVideoId?: string;
+  audioUrl?: string;
+  hookSec?: number;
   notes?: string;
   sheetTab?: string;
   source?: 'catalog' | 'youtube';
@@ -74,8 +76,27 @@ export interface Playlist {
   tag: string;
   region?: string;
   mood?: string;
+  folder?: string;
   isUserCreated?: boolean;
 }
+
+export interface SavedSheetProfile {
+  id: string;
+  name: string;
+  url: string;
+  trackCount: number;
+  lastSyncedAt: string;
+}
+
+export interface ListeningStats {
+  totalSeconds: number;
+  playCounts: Record<string, number>;
+  artistPlays: Record<string, number>;
+  genrePlays: Record<string, number>;
+}
+
+export type ThemeId = 'amber-studio' | 'midnight-oled' | 'emerald-vinyl' | 'sunset-warm';
+export type SleepTimerValue = number | 'end-of-song' | null;
 
 export interface Artist {
   id: string;

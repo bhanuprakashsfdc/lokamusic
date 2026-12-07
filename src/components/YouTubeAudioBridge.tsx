@@ -1,5 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLoka } from '../context/LokaContext';
+import { PIP_VIDEO_SLOT_ID } from './FloatingPipVideo';
+import {
+  getSilentAudioBlobUrl,
+  registerLockScreenHandlers,
+  updateLockScreenMetadata,
+  updateLockScreenPlaybackState,
+  updateLockScreenPosition,
+} from '../utils/mediaSessionKeepAlive';
 
 interface YTPlayer {
   loadVideoById: (videoId: string, startSeconds?: number) => void;
@@ -12,6 +20,7 @@ interface YTPlayer {
   setPlaybackRate: (rate: number) => void;
   getCurrentTime: () => number;
   getDuration: () => number;
+  getPlayerState?: () => number;
   getIframe?: () => HTMLIFrameElement;
   destroy: () => void;
 }
@@ -84,51 +93,247 @@ function loadYouTubeApi(): Promise<YTNamespace> {
 }
 
 /**
- * Persistent YouTube IFrame API player.
- * - Stays hidden off-screen for uninterrupted background audio on browse pages.
+ * Persistent YouTube + Direct Audio + Lock-Screen MediaSession bridge.
+ * - Stays hidden off-screen for uninterrupted background audio on browse pages & Gym Lock mode.
  * - Seamlessly docks over `#loka-video-stage-slot` in NowPlayingView (fullscreen)
  *   without ever unmounting or reloading the iframe.
+ * - Anchors an HTML5 audio session + navigator.mediaSession so phone lock screens
+ *   and Bluetooth/gym earbuds control Play/Pause/Next/Prev and auto-resume after screen lock.
  */
 export const YouTubeAudioBridge: React.FC = () => {
   const {
     route,
     currentTrack,
     isPlaying,
+    progressSec,
     volume,
     playbackSpeed,
+    gymLockOpen,
+    carModeOpen,
+    pipVideoOpen,
     externalSeekRequest,
     clearExternalSeekRequest,
     syncYouTubeTime,
     syncYouTubePlayState,
     handleYouTubeEnded,
+    setPlayingState,
+    nextTrack,
+    prevTrack,
+    seekTo,
     showToast,
   } = useLoka();
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YTPlayer | null>(null);
+  const directAudioRef = useRef<HTMLAudioElement | null>(null);
+  const keepAliveAudioRef = useRef<HTMLAudioElement | null>(null);
+
   const readyRef = useRef(false);
   const loadedVideoIdRef = useRef<string | null>(null);
   const lastProgrammaticPlayAtRef = useRef<number>(0);
+  const resumeAfterUnlockRef = useRef<boolean>(false);
+  const hiddenRetryTimerRef = useRef<number | null>(null);
 
   const isPlayingRef = useRef(isPlaying);
+  const progressRef = useRef(progressSec);
   const volumeRef = useRef(volume);
   const speedRef = useRef(playbackSpeed);
   const onEndedRef = useRef(handleYouTubeEnded);
   const onPlayStateSyncRef = useRef(syncYouTubePlayState);
+  const setPlayingStateRef = useRef(setPlayingState);
+  const nextTrackRef = useRef(nextTrack);
+  const prevTrackRef = useRef(prevTrack);
+  const seekToRef = useRef(seekTo);
 
   isPlayingRef.current = isPlaying;
+  progressRef.current = progressSec;
   volumeRef.current = volume;
   speedRef.current = playbackSpeed;
   onEndedRef.current = handleYouTubeEnded;
   onPlayStateSyncRef.current = syncYouTubePlayState;
+  setPlayingStateRef.current = setPlayingState;
+  nextTrackRef.current = nextTrack;
+  prevTrackRef.current = prevTrack;
+  seekToRef.current = seekTo;
 
-  const videoId = currentTrack.youtubeVideoId ?? null;
-  const shouldAttemptDock = route.name === 'now-playing' && Boolean(videoId);
+  const directAudioUrl = currentTrack.audioUrl ?? null;
+  const videoId = directAudioUrl ? null : currentTrack.youtubeVideoId ?? null;
+  const activeDockSlotId =
+    !videoId || gymLockOpen || carModeOpen
+      ? null
+      : route.name === 'now-playing'
+      ? VIDEO_STAGE_SLOT_ID
+      : pipVideoOpen && route.name !== 'lyrics'
+      ? PIP_VIDEO_SLOT_ID
+      : null;
   const [stageRect, setStageRect] = useState<StageRect | null>(null);
 
-  // Track the visible video stage slot in NowPlayingView so the live iframe aligns pixel-perfectly
+  // 1. OS Lock-Screen & Bluetooth Earbud Media Session metadata + handlers
   useEffect(() => {
-    if (!shouldAttemptDock) {
+    updateLockScreenMetadata({
+      title: currentTrack.title,
+      artist: currentTrack.artistName,
+      album: currentTrack.sheetTab ? `LOKA · ${currentTrack.sheetTab}` : currentTrack.albumTitle,
+      artworkUrl: currentTrack.coverUrl,
+    });
+  }, [currentTrack.albumTitle, currentTrack.artistName, currentTrack.coverUrl, currentTrack.sheetTab, currentTrack.title]);
+
+  useEffect(() => {
+    updateLockScreenPlaybackState(isPlaying);
+  }, [isPlaying]);
+
+  useEffect(() => {
+    updateLockScreenPosition({
+      duration: currentTrack.durationSec,
+      position: progressSec,
+      playbackRate: playbackSpeed,
+    });
+  }, [currentTrack.durationSec, playbackSpeed, progressSec]);
+
+  useEffect(() => {
+    return registerLockScreenHandlers({
+      onPlay: () => {
+        setPlayingStateRef.current(true);
+        if (playerRef.current && readyRef.current && loadedVideoIdRef.current) {
+          lastProgrammaticPlayAtRef.current = Date.now();
+          try {
+            playerRef.current.playVideo();
+          } catch {
+            // ignore
+          }
+        }
+        if (directAudioRef.current && directAudioRef.current.src) {
+          void directAudioRef.current.play().catch(() => undefined);
+        }
+      },
+      onPause: () => {
+        resumeAfterUnlockRef.current = false;
+        setPlayingStateRef.current(false);
+        if (playerRef.current && readyRef.current) {
+          try {
+            playerRef.current.pauseVideo();
+          } catch {
+            // ignore
+          }
+        }
+        if (directAudioRef.current) {
+          directAudioRef.current.pause();
+        }
+      },
+      onNext: () => nextTrackRef.current(),
+      onPrev: () => prevTrackRef.current(),
+      onSeekTo: (timeSec) => seekToRef.current(timeSec),
+      onSeekOffset: (deltaSec) => seekToRef.current(progressRef.current + deltaSec),
+    });
+  }, []);
+
+  // 2. Silent HTML5 <audio> session anchor (keeps MediaSession active on lock screen for YouTube & synth)
+  useEffect(() => {
+    const keepAlive = keepAliveAudioRef.current;
+    if (!keepAlive) return;
+
+    if (!keepAlive.src) {
+      keepAlive.src = getSilentAudioBlobUrl();
+    }
+
+    if (isPlaying && !directAudioUrl) {
+      keepAlive.volume = 0.01;
+      void keepAlive.play().catch(() => {
+        // Autoplay restriction until user gesture — safe to ignore
+      });
+    } else {
+      keepAlive.pause();
+    }
+  }, [directAudioUrl, isPlaying]);
+
+  // 3. Background screen-lock visibility watcher:
+  // Attempts to keep YouTube playing when locked (works on Brave/Firefox/Desktop-site/PWA)
+  // and auto-resumes seamlessly if the mobile OS suspended the iframe during screen lock.
+  useEffect(() => {
+    const handleVisibility = () => {
+      const player = playerRef.current;
+      if (!player || !readyRef.current || !loadedVideoIdRef.current) return;
+
+      if (document.hidden) {
+        if (isPlayingRef.current) {
+          resumeAfterUnlockRef.current = true;
+          if (hiddenRetryTimerRef.current) {
+            window.clearTimeout(hiddenRetryTimerRef.current);
+          }
+          // Immediate nudge right after screen lock for browsers that allow background resume
+          hiddenRetryTimerRef.current = window.setTimeout(() => {
+            if (!isPlayingRef.current || !playerRef.current || !readyRef.current) return;
+            try {
+              const state = playerRef.current.getPlayerState?.();
+              if (state !== 1) {
+                lastProgrammaticPlayAtRef.current = Date.now();
+                playerRef.current.playVideo();
+              }
+            } catch {
+              // ignore
+            }
+          }, 260);
+        }
+      } else {
+        if (hiddenRetryTimerRef.current) {
+          window.clearTimeout(hiddenRetryTimerRef.current);
+          hiddenRetryTimerRef.current = null;
+        }
+        if (resumeAfterUnlockRef.current || isPlayingRef.current) {
+          resumeAfterUnlockRef.current = false;
+          try {
+            const state = player.getPlayerState?.();
+            if (state !== 1) {
+              lastProgrammaticPlayAtRef.current = Date.now();
+              player.playVideo();
+            }
+          } catch {
+            // ignore
+          }
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      if (hiddenRetryTimerRef.current) {
+        window.clearTimeout(hiddenRetryTimerRef.current);
+      }
+    };
+  }, []);
+
+  // 4. Native HTML5 <audio> playback for direct .mp3 / .m4a / .ogg / .wav URLs (100% screen-off native!)
+  useEffect(() => {
+    const audio = directAudioRef.current;
+    if (!audio) return;
+
+    if (!directAudioUrl) {
+      audio.pause();
+      if (audio.getAttribute('src')) {
+        audio.removeAttribute('src');
+        audio.load();
+      }
+      return;
+    }
+
+    if (audio.src !== directAudioUrl) {
+      audio.src = directAudioUrl;
+      audio.currentTime = 0;
+    }
+    audio.volume = volume;
+    audio.playbackRate = playbackSpeed;
+
+    if (isPlaying) {
+      void audio.play().catch(() => undefined);
+    } else {
+      audio.pause();
+    }
+  }, [directAudioUrl, isPlaying, playbackSpeed, volume]);
+
+  // 5. Track the visible video stage slot (NowPlayingView or FloatingPipVideo) so the live iframe aligns pixel-perfectly
+  useEffect(() => {
+    if (!activeDockSlotId) {
       setStageRect(null);
       return;
     }
@@ -138,7 +343,7 @@ export const YouTubeAudioBridge: React.FC = () => {
     let observedSlot: HTMLElement | null = null;
 
     const measure = () => {
-      const slot = document.getElementById(VIDEO_STAGE_SLOT_ID);
+      const slot = document.getElementById(activeDockSlotId);
       if (!slot) {
         if (observedSlot && slotResizeObserver) {
           slotResizeObserver.unobserve(observedSlot);
@@ -190,7 +395,6 @@ export const YouTubeAudioBridge: React.FC = () => {
     };
 
     measure();
-    // Follow initial layout settles (e.g., smooth scrollTo top after route navigation)
     const settleTimer = window.setTimeout(measure, 120);
     const settleTimer2 = window.setTimeout(measure, 360);
 
@@ -201,7 +405,7 @@ export const YouTubeAudioBridge: React.FC = () => {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['class', 'id'],
+      attributeFilter: ['class', 'id', 'style'],
     });
 
     window.addEventListener('resize', scheduleMeasure, { passive: true });
@@ -216,9 +420,9 @@ export const YouTubeAudioBridge: React.FC = () => {
       window.removeEventListener('resize', scheduleMeasure);
       window.removeEventListener('scroll', scheduleMeasure, true);
     };
-  }, [shouldAttemptDock]);
+  }, [activeDockSlotId]);
 
-  // Initialize player on first YouTube track
+  // 6. Initialize YouTube player on first YouTube track
   useEffect(() => {
     if (!videoId || playerRef.current || !containerRef.current) return;
 
@@ -254,6 +458,7 @@ export const YouTubeAudioBridge: React.FC = () => {
                 iframe.style.height = '100%';
                 iframe.style.border = '0';
                 iframe.setAttribute('allowfullscreen', 'true');
+                iframe.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
               }
               e.target.setVolume(Math.round(volumeRef.current * 100));
               try {
@@ -273,7 +478,20 @@ export const YouTubeAudioBridge: React.FC = () => {
               } else if (e.data === 1 && !isPlayingRef.current) {
                 onPlayStateSyncRef.current(true);
               } else if (e.data === 2 && isPlayingRef.current) {
-                // Avoid brief pause flicker right after programmatic loadVideoById / playVideo
+                // If mobile OS force-paused the YouTube iframe because the phone screen locked,
+                // immediately try resuming once and preserve playing intent for lock-screen/unlock resume.
+                if (document.hidden) {
+                  resumeAfterUnlockRef.current = true;
+                  if (Date.now() - lastProgrammaticPlayAtRef.current > 1000) {
+                    lastProgrammaticPlayAtRef.current = Date.now();
+                    try {
+                      e.target.playVideo();
+                    } catch {
+                      // ignore
+                    }
+                  }
+                  return;
+                }
                 if (Date.now() - lastProgrammaticPlayAtRef.current > 800) {
                   onPlayStateSyncRef.current(false);
                 }
@@ -320,6 +538,7 @@ export const YouTubeAudioBridge: React.FC = () => {
       lastProgrammaticPlayAtRef.current = Date.now();
       player.playVideo();
     } else {
+      resumeAfterUnlockRef.current = false;
       player.pauseVideo();
     }
   }, [isPlaying, videoId]);
@@ -342,14 +561,16 @@ export const YouTubeAudioBridge: React.FC = () => {
     }
   }, [playbackSpeed]);
 
-  // Seek sync
+  // Seek sync (YouTube & direct audio)
   useEffect(() => {
     if (externalSeekRequest === null) return;
-    if (videoId && playerRef.current && readyRef.current) {
+    if (directAudioUrl && directAudioRef.current) {
+      directAudioRef.current.currentTime = externalSeekRequest;
+    } else if (videoId && playerRef.current && readyRef.current) {
       playerRef.current.seekTo(externalSeekRequest, true);
     }
     clearExternalSeekRequest();
-  }, [clearExternalSeekRequest, externalSeekRequest, videoId]);
+  }, [clearExternalSeekRequest, directAudioUrl, externalSeekRequest, videoId]);
 
   // Poll YouTube player progress while playing
   useEffect(() => {
@@ -384,28 +605,59 @@ export const YouTubeAudioBridge: React.FC = () => {
     };
   }, []);
 
-  const isDocked = Boolean(shouldAttemptDock && stageRect);
+  const isDocked = Boolean(activeDockSlotId && stageRect);
+  const isPipDocked = activeDockSlotId === PIP_VIDEO_SLOT_ID;
 
   return (
-    <div
-      aria-hidden={!isDocked}
-      style={
-        isDocked && stageRect
-          ? {
-              left: `${stageRect.left}px`,
-              top: `${stageRect.top}px`,
-              width: `${stageRect.width}px`,
-              height: `${stageRect.height}px`,
-            }
-          : undefined
-      }
-      className={
-        isDocked
-          ? 'fixed z-20 rounded-2xl overflow-hidden bg-black shadow-2xl border border-white/15 pointer-events-auto opacity-100'
-          : 'fixed -left-[9999px] -top-[9999px] w-[320px] h-[180px] overflow-hidden opacity-0 pointer-events-none'
-      }
-    >
-      <div ref={containerRef} className="w-full h-full" />
-    </div>
+    <>
+      {/* Silent audio session anchor for phone Lock Screen & Bluetooth headset controls */}
+      <audio ref={keepAliveAudioRef} loop playsInline aria-hidden="true" className="hidden" />
+
+      {/* Direct HTML5 audio element for .mp3 / .m4a / .ogg / .wav tracks (100% screen-off native) */}
+      <audio
+        ref={directAudioRef}
+        playsInline
+        preload="auto"
+        className="hidden"
+        onTimeUpdate={(e) => {
+          const el = e.currentTarget;
+          syncYouTubeTime(
+            el.currentTime,
+            Number.isFinite(el.duration) && el.duration > 0 ? el.duration : undefined
+          );
+        }}
+        onEnded={() => onEndedRef.current()}
+        onPlay={() => {
+          if (!isPlayingRef.current) onPlayStateSyncRef.current(true);
+        }}
+        onPause={() => {
+          if (isPlayingRef.current && !directAudioRef.current?.ended) {
+            onPlayStateSyncRef.current(false);
+          }
+        }}
+      />
+
+      {/* Persistent YouTube IFrame container */}
+      <div
+        aria-hidden={!isDocked}
+        style={
+          isDocked && stageRect
+            ? {
+                left: `${stageRect.left}px`,
+                top: `${stageRect.top}px`,
+                width: `${stageRect.width}px`,
+                height: `${stageRect.height}px`,
+              }
+            : undefined
+        }
+        className={
+          isDocked
+            ? `fixed ${isPipDocked ? 'z-[35] rounded-none' : 'z-20 rounded-2xl border border-white/15 shadow-2xl'} overflow-hidden bg-black pointer-events-auto opacity-100`
+            : 'fixed -left-[9999px] -top-[9999px] w-[320px] h-[180px] overflow-hidden opacity-0 pointer-events-none'
+        }
+      >
+        <div ref={containerRef} className="w-full h-full" />
+      </div>
+    </>
   );
 };
