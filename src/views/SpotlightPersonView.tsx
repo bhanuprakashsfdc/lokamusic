@@ -11,10 +11,9 @@ import { prefetchPersonPortraits } from '../utils/personPortraits';
 import { PersonAvatar } from '../components/PersonAvatar';
 import { TrackRow } from '../components/TrackRow';
 import { MaterialIcon } from '../components/MaterialIcon';
+import { LazyLoadFooter, useLazyPagination } from '../components/LazyLoadFooter';
 
 type TrackSortMode = 'sheet' | 'title' | 'mood' | 'favorites';
-
-const PAGE_SIZE = 40;
 
 export const SpotlightPersonView: React.FC = () => {
   const {
@@ -47,13 +46,11 @@ export const SpotlightPersonView: React.FC = () => {
   const [selectedCollab, setSelectedCollab] = useState<string>('All');
   const [selectedLang, setSelectedLang] = useState<string>('All');
   const [sortMode, setSortMode] = useState<TrackSortMode>('sheet');
-  const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
 
   useEffect(() => {
     setSelectedCollab('All');
     setSelectedLang('All');
     setSortMode('sheet');
-    setVisibleCount(PAGE_SIZE);
   }, [person?.id]);
 
   // Prefetch portrait for this person + top collaborators in 1 single lightweight Wikipedia request
@@ -107,6 +104,17 @@ export const SpotlightPersonView: React.FC = () => {
     return list;
   }, [likedTrackIds, personTracks, selectedCollab, selectedLang, sortMode]);
 
+  const activeQueueIds = useMemo(
+    () => filteredTracks.map((t) => t.id),
+    [filteredTracks]
+  );
+
+  const tracksPagination = useLazyPagination(filteredTracks, {
+    initialSize: 25,
+    pageSize: 25,
+    resetKey: `${person?.id ?? ''}|${selectedCollab}|${selectedLang}|${sortMode}`,
+  });
+
   if (!person) {
     return (
       <div className="flex flex-col gap-4 py-12 items-start">
@@ -136,7 +144,6 @@ export const SpotlightPersonView: React.FC = () => {
   }
 
   const roleMeta = CREDIT_ROLE_META[person.role];
-  const activeQueueIds = filteredTracks.map((t) => t.id);
   const isPlayingThis = activeQueueIds.includes(currentTrack.id) && isPlaying;
   const activeCollabObj =
     selectedCollab !== 'All'
@@ -385,54 +392,55 @@ export const SpotlightPersonView: React.FC = () => {
         </div>
 
         {/* Track List */}
-        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle overflow-hidden">
+        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 overflow-hidden">
           {filteredTracks.length === 0 ? (
             <p className="p-6 font-body text-[15px] text-text-secondary">
               No tracks match the active filter.
             </p>
           ) : (
-            filteredTracks.slice(0, visibleCount).map((track, idx) => (
-              <div key={track.id} className="flex flex-col">
-                <TrackRow track={track} index={idx} queueContext={activeQueueIds} />
-                {(track.musicDirectors?.length ||
-                  track.heroes?.length ||
-                  track.heroines?.length) && (
-                  <div className="px-4 pb-2.5 -mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-text-secondary pl-[76px] sm:pl-[88px]">
-                    {track.heroes && track.heroes.length > 0 && (
-                      <span>Hero: {track.heroes.join(', ')}</span>
-                    )}
-                    {track.heroines && track.heroines.length > 0 && (
-                      <>
-                        {track.heroes?.length ? <span aria-hidden="true">·</span> : null}
-                        <span>Heroine: {track.heroines.join(', ')}</span>
-                      </>
-                    )}
-                    {track.musicDirectors && track.musicDirectors.length > 0 && (
-                      <>
-                        {track.heroes?.length || track.heroines?.length ? (
-                          <span aria-hidden="true">·</span>
-                        ) : null}
-                        <span>Music: {track.musicDirectors.join(', ')}</span>
-                      </>
+            <>
+              <div className="divide-y divide-border-subtle">
+                {tracksPagination.visibleItems.map((track, idx) => (
+                  <div key={track.id} className="flex flex-col">
+                    <TrackRow track={track} index={idx} queueContext={activeQueueIds} />
+                    {(track.musicDirectors?.length ||
+                      track.heroes?.length ||
+                      track.heroines?.length) && (
+                      <div className="px-4 pb-2.5 -mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-text-secondary pl-[76px] sm:pl-[88px]">
+                        {track.heroes && track.heroes.length > 0 && (
+                          <span>Hero: {track.heroes.join(', ')}</span>
+                        )}
+                        {track.heroines && track.heroines.length > 0 && (
+                          <>
+                            {track.heroes?.length ? <span aria-hidden="true">·</span> : null}
+                            <span>Heroine: {track.heroines.join(', ')}</span>
+                          </>
+                        )}
+                        {track.musicDirectors && track.musicDirectors.length > 0 && (
+                          <>
+                            {track.heroes?.length || track.heroines?.length ? (
+                              <span aria-hidden="true">·</span>
+                            ) : null}
+                            <span>Music: {track.musicDirectors.join(', ')}</span>
+                          </>
+                        )}
+                      </div>
                     )}
                   </div>
-                )}
+                ))}
               </div>
-            ))
+              <LazyLoadFooter
+                visibleCount={tracksPagination.visibleCount}
+                totalCount={tracksPagination.totalCount}
+                hasMore={tracksPagination.hasMore}
+                pageSize={tracksPagination.pageSize}
+                itemLabel="songs"
+                onLoadMore={tracksPagination.loadMore}
+                sentinelRef={tracksPagination.sentinelRef}
+              />
+            </>
           )}
         </div>
-
-        {visibleCount < filteredTracks.length && (
-          <div className="flex justify-center pt-1">
-            <button
-              type="button"
-              onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-              className="px-6 py-2.5 rounded-full bg-elevated border border-white/10 hover:border-brand-primary/50 font-label text-[13px] font-semibold text-text-primary min-h-[44px] transition-colors"
-            >
-              Show more ({filteredTracks.length - visibleCount} remaining)
-            </button>
-          </div>
-        )}
       </section>
     </div>
   );

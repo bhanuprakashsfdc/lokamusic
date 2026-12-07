@@ -2,6 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLoka } from '../context/LokaContext';
 import { ArtworkImg } from './ArtworkImg';
 import { MaterialIcon } from './MaterialIcon';
+import { PersonAvatar } from './PersonAvatar';
+import { CREDIT_ROLE_META } from '../utils/creditsIndex';
+import {
+  matchesTokens,
+  scoreTrackSearchMatch,
+  tokenizeSearchQuery,
+} from '../utils/searchMatch';
 
 /**
  * Global Command Palette (Cmd/Ctrl + K) + Global Media Keyboard Shortcuts:
@@ -14,6 +21,8 @@ export const CommandPalette: React.FC = () => {
     setCommandPaletteOpen,
     catalogTracks,
     catalogArtists,
+    catalogAlbums,
+    creditsIndex,
     playlists,
     currentTrack,
     volume,
@@ -121,34 +130,56 @@ export const CommandPalette: React.FC = () => {
     }
   }, [commandPaletteOpen]);
 
-  const q = query.trim().toLowerCase();
+  const trimmed = query.trim();
+  const q = trimmed.toLowerCase();
+  const tokens = useMemo(() => tokenizeSearchQuery(trimmed), [trimmed]);
 
   const matchingTracks = useMemo(() => {
-    if (!q) return catalogTracks.slice(0, 5);
-    return catalogTracks
+    if (tokens.length === 0) return catalogTracks.slice(0, 5);
+    const scored: Array<{ track: (typeof catalogTracks)[number]; score: number }> = [];
+    for (const t of catalogTracks) {
+      const s = scoreTrackSearchMatch(t, trimmed, tokens);
+      if (s > 0) scored.push({ track: t, score: s });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, 6).map((x) => x.track);
+  }, [catalogTracks, tokens, trimmed]);
+
+  const matchingPeople = useMemo(() => {
+    if (tokens.length === 0 || !creditsIndex.hasAnyCredits) return [];
+    return [
+      ...creditsIndex.byRole.hero,
+      ...creditsIndex.byRole.heroine,
+      ...creditsIndex.byRole.director,
+      ...creditsIndex.byRole.singer,
+    ]
+      .filter((p) => matchesTokens(`${p.name} ${CREDIT_ROLE_META[p.role].label}`, tokens))
+      .sort((a, b) => b.songCount - a.songCount)
+      .slice(0, 4);
+  }, [creditsIndex, tokens]);
+
+  const matchingMovies = useMemo(() => {
+    if (tokens.length === 0) return [];
+    return catalogAlbums
       .filter(
-        (t) =>
-          t.title.toLowerCase().includes(q) ||
-          t.artistName.toLowerCase().includes(q) ||
-          t.genre.toLowerCase().includes(q) ||
-          (t.sheetTab ?? '').toLowerCase().includes(q)
+        (al) =>
+          al.audioTag === 'Movie Soundtrack' &&
+          matchesTokens(`${al.title} ${al.artistName}`, tokens)
       )
-      .slice(0, 6);
-  }, [catalogTracks, q]);
+      .slice(0, 4);
+  }, [catalogAlbums, tokens]);
 
   const matchingArtists = useMemo(() => {
-    if (!q) return [];
-    return catalogArtists
-      .filter((a) => a.name.toLowerCase().includes(q))
-      .slice(0, 3);
-  }, [catalogArtists, q]);
+    if (tokens.length === 0) return [];
+    return catalogArtists.filter((a) => matchesTokens(a.name, tokens)).slice(0, 3);
+  }, [catalogArtists, tokens]);
 
   const matchingPlaylists = useMemo(() => {
-    if (!q) return playlists.slice(0, 3);
+    if (tokens.length === 0) return playlists.slice(0, 3);
     return playlists
-      .filter((p) => p.title.toLowerCase().includes(q) || p.subtitle.toLowerCase().includes(q))
+      .filter((p) => matchesTokens(`${p.title} ${p.subtitle}`, tokens))
       .slice(0, 4);
-  }, [playlists, q]);
+  }, [playlists, tokens]);
 
   const quickActions = [
     {
@@ -217,7 +248,14 @@ export const CommandPalette: React.FC = () => {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search songs, artists, playlists, or type a command..."
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && trimmed) {
+                e.preventDefault();
+                setCommandPaletteOpen(false);
+                navigate('search', { query: trimmed });
+              }
+            }}
+            placeholder="Search songs, Movie, Hero, Heroine, Music Director, Singer, or command..."
             className="flex-1 bg-transparent text-[15px] text-text-primary placeholder:text-text-secondary focus:outline-none min-w-0"
           />
           <button
@@ -284,12 +322,92 @@ export const CommandPalette: React.FC = () => {
                 </div>
               )}
 
+              {/* Matching Movies */}
+              {matchingMovies.length > 0 && (
+                <div className="flex flex-col gap-1">
+                  <span className="px-2 font-caption text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                    Movies
+                  </span>
+                  {matchingMovies.map((movie) => (
+                    <button
+                      key={movie.id}
+                      type="button"
+                      onClick={() => {
+                        navigate('album', { id: movie.id });
+                        setCommandPaletteOpen(false);
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-elevated text-left transition-colors"
+                    >
+                      <ArtworkImg
+                        src={movie.coverUrl}
+                        alt={movie.title}
+                        className="w-8 h-8 rounded-lg object-cover shrink-0"
+                      />
+                      <span className="font-label text-[14px] font-medium text-text-primary truncate">
+                        {movie.title}
+                      </span>
+                      <span className="ml-auto font-caption text-[11px] text-text-muted whitespace-nowrap tabular-nums">
+                        Movie · {movie.trackIds.length}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Matching Stars & Credits */}
+              {matchingPeople.length > 0 && (
+                <div className="flex flex-col gap-1">
+                  <span className="px-2 font-caption text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                    Stars &amp; Music Credits
+                  </span>
+                  {matchingPeople.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        navigate('spotlight', { id: p.id });
+                        setCommandPaletteOpen(false);
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-elevated text-left transition-colors"
+                    >
+                      <PersonAvatar
+                        name={p.name}
+                        role={p.role}
+                        fallbackCoverUrl={p.fallbackCoverUrl}
+                        shape="circle"
+                        className="w-8 h-8 shrink-0"
+                      />
+                      <span className="font-label text-[14px] font-medium text-text-primary truncate">
+                        {p.name}
+                      </span>
+                      <span className="ml-auto font-caption text-[11px] text-text-muted whitespace-nowrap tabular-nums">
+                        {CREDIT_ROLE_META[p.role].label} · {p.songCount}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {/* Matching Songs */}
               {matchingTracks.length > 0 && (
                 <div className="flex flex-col gap-1">
-                  <span className="px-2 font-caption text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-                    Songs
-                  </span>
+                  <div className="flex items-center justify-between px-2">
+                    <span className="font-caption text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                      Songs
+                    </span>
+                    {trimmed && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCommandPaletteOpen(false);
+                          navigate('search', { query: trimmed });
+                        }}
+                        className="font-caption text-[11px] font-semibold text-brand-primary hover:underline"
+                      >
+                        See all results →
+                      </button>
+                    )}
+                  </div>
                   {matchingTracks.map((t) => (
                     <button
                       key={t.id}
@@ -297,7 +415,7 @@ export const CommandPalette: React.FC = () => {
                       onClick={() => {
                         playTrack(
                           t.id,
-                          catalogTracks.map((x) => x.id)
+                          matchingTracks.map((x) => x.id)
                         );
                         setCommandPaletteOpen(false);
                       }}
@@ -313,7 +431,10 @@ export const CommandPalette: React.FC = () => {
                           {t.title}
                         </p>
                         <p className="font-caption text-[12px] text-text-secondary truncate">
-                          {t.artistName} {t.sheetTab ? `· ${t.sheetTab}` : ''}
+                          {t.movie ? `${t.movie} · ` : ''}
+                          {t.artistName}
+                          {t.musicDirectors?.[0] ? ` · ${t.musicDirectors[0]}` : ''}
+                          {t.heroes?.[0] ? ` · ${t.heroes[0]}` : ''}
                         </p>
                       </div>
                       <MaterialIcon name="play_arrow" filled className="text-[18px] text-brand-primary shrink-0" />
@@ -321,6 +442,16 @@ export const CommandPalette: React.FC = () => {
                   ))}
                 </div>
               )}
+
+              {/* Jump to full Search page if nothing or user wants full paginated view */}
+              {trimmed &&
+                matchingTracks.length === 0 &&
+                matchingMovies.length === 0 &&
+                matchingPeople.length === 0 && (
+                  <div className="px-3 py-6 text-center text-text-secondary font-body text-[14px]">
+                    No matches found for &ldquo;{trimmed}&rdquo;.
+                  </div>
+                )}
 
               {/* Matching Artists & Playlists */}
               {(matchingArtists.length > 0 || matchingPlaylists.length > 0) && (

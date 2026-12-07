@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useLoka } from '../context/LokaContext';
 import { formatTime } from '../data/catalog';
 import { ArtworkImg } from '../components/ArtworkImg';
 import { MaterialIcon } from '../components/MaterialIcon';
+import { LazyLoadFooter, useLazyPagination } from '../components/LazyLoadFooter';
 
 export const QueueView: React.FC = () => {
   const {
@@ -22,18 +23,41 @@ export const QueueView: React.FC = () => {
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [overIdx, setOverIdx] = useState<number | null>(null);
 
-  const nextTracks = queueIds
-    .map((id, idx) => ({
-      queueIdx: idx,
-      track: allTracks.find((t) => t.id === id),
-    }))
-    .filter((item): item is { queueIdx: number; track: NonNullable<typeof item.track> } =>
-      Boolean(item.track)
-    );
+  const trackById = useMemo(
+    () => new Map(allTracks.map((t) => [t.id, t])),
+    [allTracks]
+  );
 
-  const recentTracks = recentlyPlayedIds
-    .map((id) => allTracks.find((t) => t.id === id))
-    .filter((t): t is NonNullable<typeof t> => Boolean(t));
+  const nextTracks = useMemo(
+    () =>
+      queueIds
+        .map((id, idx) => ({
+          queueIdx: idx,
+          track: trackById.get(id),
+        }))
+        .filter((item): item is { queueIdx: number; track: NonNullable<typeof item.track> } =>
+          Boolean(item.track)
+        ),
+    [queueIds, trackById]
+  );
+
+  const recentTracks = useMemo(
+    () =>
+      recentlyPlayedIds
+        .map((id) => trackById.get(id))
+        .filter((t): t is NonNullable<typeof t> => Boolean(t)),
+    [recentlyPlayedIds, trackById]
+  );
+
+  const nextPagination = useLazyPagination(nextTracks, {
+    initialSize: 25,
+    pageSize: 25,
+  });
+
+  const recentPagination = useLazyPagination(recentTracks, {
+    initialSize: 20,
+    pageSize: 20,
+  });
 
   const handleSaveQueue = () => {
     const created = saveQueueAsPlaylist();
@@ -111,10 +135,10 @@ export const QueueView: React.FC = () => {
         </div>
       </section>
 
-      {/* Next Up (Drag & Drop Reorderable) */}
+      {/* Next Up (Drag & Drop Reorderable + Lazy Loaded) */}
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-label text-[14px] font-semibold text-text-secondary uppercase tracking-wider">
+          <h2 className="font-label text-[14px] font-semibold text-text-secondary uppercase tracking-wider tabular-nums">
             Next Up ({nextTracks.length})
           </h2>
           {nextTracks.length > 1 && (
@@ -123,152 +147,184 @@ export const QueueView: React.FC = () => {
             </span>
           )}
         </div>
-        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle">
+        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 overflow-hidden">
           {nextTracks.length === 0 ? (
             <div className="p-6 text-center text-text-secondary font-body text-[15px]">
               Your upcoming queue is empty. Add songs or tap &ldquo;Play Next&rdquo; from Home, Search, or Playlists.
             </div>
           ) : (
-            nextTracks.map(({ queueIdx, track }) => (
-              <div
-                key={`${track.id}-${queueIdx}`}
-                draggable
-                onDragStart={() => setDragIdx(queueIdx)}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  if (overIdx !== queueIdx) setOverIdx(queueIdx);
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  if (dragIdx !== null && dragIdx !== queueIdx) {
-                    reorderQueue(dragIdx, queueIdx);
-                  }
-                  setDragIdx(null);
-                  setOverIdx(null);
-                }}
-                onDragEnd={() => {
-                  setDragIdx(null);
-                  setOverIdx(null);
-                }}
-                className={`flex items-center justify-between gap-2 sm:gap-4 p-3 sm:p-4 transition-colors overflow-hidden ${
-                  overIdx === queueIdx && dragIdx !== queueIdx
-                    ? 'bg-brand-primary/15 border-t-2 border-brand-primary'
-                    : 'hover:bg-elevated/50'
-                }`}
-              >
-                <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden">
-                  <span
-                    className="text-text-muted hover:text-text-primary cursor-grab active:cursor-grabbing shrink-0"
-                    title="Drag to reorder"
+            <>
+              <div className="divide-y divide-border-subtle">
+                {nextPagination.visibleItems.map(({ queueIdx, track }) => (
+                  <div
+                    key={`${track.id}-${queueIdx}`}
+                    draggable
+                    onDragStart={() => setDragIdx(queueIdx)}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      if (overIdx !== queueIdx) setOverIdx(queueIdx);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (dragIdx !== null && dragIdx !== queueIdx) {
+                        reorderQueue(dragIdx, queueIdx);
+                      }
+                      setDragIdx(null);
+                      setOverIdx(null);
+                    }}
+                    onDragEnd={() => {
+                      setDragIdx(null);
+                      setOverIdx(null);
+                    }}
+                    className={`flex items-center justify-between gap-2 sm:gap-4 p-3 sm:p-4 transition-colors overflow-hidden ${
+                      overIdx === queueIdx && dragIdx !== queueIdx
+                        ? 'bg-brand-primary/15 border-t-2 border-brand-primary'
+                        : 'hover:bg-elevated/50'
+                    }`}
                   >
-                    <MaterialIcon name="drag_indicator" className="text-[19px]" />
-                  </span>
-                  <div className="flex flex-col shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => moveQueueItem(queueIdx, 'up')}
-                      disabled={queueIdx === 0}
-                      aria-label={`Move ${track.title} up`}
-                      className="text-text-secondary hover:text-text-primary disabled:opacity-25 leading-none"
-                    >
-                      <MaterialIcon name="keyboard_arrow_up" className="text-[18px]" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => moveQueueItem(queueIdx, 'down')}
-                      disabled={queueIdx === nextTracks.length - 1}
-                      aria-label={`Move ${track.title} down`}
-                      className="text-text-secondary hover:text-text-primary disabled:opacity-25 leading-none"
-                    >
-                      <MaterialIcon name="keyboard_arrow_down" className="text-[18px]" />
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => playTrack(track.id)}
-                    className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 overflow-hidden text-left"
-                  >
-                    <ArtworkImg
-                      src={track.coverUrl}
-                      alt={track.title}
-                      className="w-12 h-12 rounded-md object-cover shrink-0"
-                    />
-                    <div className="min-w-0 flex-1 overflow-hidden">
-                      <p
-                        title={track.title}
-                        className="font-title text-[16px] font-semibold text-text-primary hover:text-brand-primary truncate"
+                    <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden">
+                      <span
+                        className="text-text-muted hover:text-text-primary cursor-grab active:cursor-grabbing shrink-0"
+                        title="Drag to reorder"
                       >
-                        {track.title}
-                      </p>
-                      <p
-                        title={track.artistName}
-                        className="font-caption text-[13px] text-text-secondary truncate"
+                        <MaterialIcon name="drag_indicator" className="text-[19px]" />
+                      </span>
+                      <div className="flex flex-col shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => moveQueueItem(queueIdx, 'up')}
+                          disabled={queueIdx === 0}
+                          aria-label={`Move ${track.title} up`}
+                          className="text-text-secondary hover:text-text-primary disabled:opacity-25 leading-none"
+                        >
+                          <MaterialIcon name="keyboard_arrow_up" className="text-[18px]" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveQueueItem(queueIdx, 'down')}
+                          disabled={queueIdx === nextTracks.length - 1}
+                          aria-label={`Move ${track.title} down`}
+                          className="text-text-secondary hover:text-text-primary disabled:opacity-25 leading-none"
+                        >
+                          <MaterialIcon name="keyboard_arrow_down" className="text-[18px]" />
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => playTrack(track.id)}
+                        className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 overflow-hidden text-left"
                       >
-                        {track.artistName}
-                      </p>
+                        <ArtworkImg
+                          src={track.coverUrl}
+                          alt={track.title}
+                          className="w-12 h-12 rounded-md object-cover shrink-0"
+                        />
+                        <div className="min-w-0 flex-1 overflow-hidden">
+                          <p
+                            title={track.title}
+                            className="font-title text-[16px] font-semibold text-text-primary hover:text-brand-primary truncate"
+                          >
+                            {track.title}
+                          </p>
+                          <p
+                            title={track.artistName}
+                            className="font-caption text-[13px] text-text-secondary truncate"
+                          >
+                            {track.artistName}
+                          </p>
+                        </div>
+                      </button>
                     </div>
-                  </button>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="font-caption text-[13px] text-text-secondary tabular-nums">
-                    {formatTime(track.durationSec)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => removeFromQueue(queueIdx)}
-                    aria-label="Remove from queue"
-                    className="text-text-secondary hover:text-error p-1.5 rounded-full transition-colors"
-                  >
-                    <MaterialIcon name="close" className="text-[18px]" />
-                  </button>
-                </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="font-caption text-[13px] text-text-secondary tabular-nums">
+                        {formatTime(track.durationSec)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeFromQueue(queueIdx)}
+                        aria-label="Remove from queue"
+                        className="text-text-secondary hover:text-error p-1.5 rounded-full transition-colors"
+                      >
+                        <MaterialIcon name="close" className="text-[18px]" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))
+              <LazyLoadFooter
+                visibleCount={nextPagination.visibleCount}
+                totalCount={nextPagination.totalCount}
+                hasMore={nextPagination.hasMore}
+                pageSize={nextPagination.pageSize}
+                itemLabel="queued songs"
+                onLoadMore={nextPagination.loadMore}
+                sentinelRef={nextPagination.sentinelRef}
+              />
+            </>
           )}
         </div>
       </section>
 
       {/* Recently Played History (Up to 50 tracks #20) */}
       <section className="flex flex-col gap-3">
-        <h2 className="font-label text-[14px] font-semibold text-text-secondary uppercase tracking-wider">
+        <h2 className="font-label text-[14px] font-semibold text-text-secondary uppercase tracking-wider tabular-nums">
           Recently Played History ({recentTracks.length})
         </h2>
-        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle">
-          {recentTracks.map((track) => (
-            <div
-              key={`recent-${track.id}`}
-              className="flex items-center justify-between gap-3 sm:gap-4 p-3 sm:p-4 hover:bg-elevated/50 transition-colors overflow-hidden"
-            >
-              <button
-                type="button"
-                onClick={() => playTrack(track.id)}
-                className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 overflow-hidden text-left"
-              >
-                <ArtworkImg
-                  src={track.coverUrl}
-                  alt={track.title}
-                  className="w-12 h-12 rounded-md object-cover shrink-0"
-                />
-                <div className="min-w-0 flex-1 overflow-hidden">
-                  <p
-                    title={track.title}
-                    className="font-title text-[16px] font-semibold text-text-primary hover:text-brand-primary truncate"
-                  >
-                    {track.title}
-                  </p>
-                  <p
-                    title={`${track.artistName} · ${track.albumTitle}`}
-                    className="font-caption text-[13px] text-text-secondary truncate"
-                  >
-                    {track.artistName} · {track.albumTitle}
-                  </p>
-                </div>
-              </button>
-              <span className="font-caption text-[13px] text-text-secondary tabular-nums shrink-0">
-                {formatTime(track.durationSec)}
-              </span>
+        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 overflow-hidden">
+          {recentTracks.length === 0 ? (
+            <div className="p-6 text-center text-text-secondary font-body text-[15px]">
+              No listening history yet. Play any song to build your recent history.
             </div>
-          ))}
+          ) : (
+            <>
+              <div className="divide-y divide-border-subtle">
+                {recentPagination.visibleItems.map((track) => (
+                  <div
+                    key={`recent-${track.id}`}
+                    className="flex items-center justify-between gap-3 sm:gap-4 p-3 sm:p-4 hover:bg-elevated/50 transition-colors overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => playTrack(track.id)}
+                      className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 overflow-hidden text-left"
+                    >
+                      <ArtworkImg
+                        src={track.coverUrl}
+                        alt={track.title}
+                        className="w-12 h-12 rounded-md object-cover shrink-0"
+                      />
+                      <div className="min-w-0 flex-1 overflow-hidden">
+                        <p
+                          title={track.title}
+                          className="font-title text-[16px] font-semibold text-text-primary hover:text-brand-primary truncate"
+                        >
+                          {track.title}
+                        </p>
+                        <p
+                          title={`${track.artistName} · ${track.albumTitle}`}
+                          className="font-caption text-[13px] text-text-secondary truncate"
+                        >
+                          {track.artistName} · {track.albumTitle}
+                        </p>
+                      </div>
+                    </button>
+                    <span className="font-caption text-[13px] text-text-secondary tabular-nums shrink-0">
+                      {formatTime(track.durationSec)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <LazyLoadFooter
+                visibleCount={recentPagination.visibleCount}
+                totalCount={recentPagination.totalCount}
+                hasMore={recentPagination.hasMore}
+                pageSize={recentPagination.pageSize}
+                itemLabel="recent songs"
+                onLoadMore={recentPagination.loadMore}
+                sentinelRef={recentPagination.sentinelRef}
+              />
+            </>
+          )}
         </div>
       </section>
     </div>

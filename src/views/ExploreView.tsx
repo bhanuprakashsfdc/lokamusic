@@ -8,15 +8,15 @@ import {
   inferTrackLanguage,
 } from '../utils/creditsIndex';
 import { prefetchPersonPortraits } from '../utils/personPortraits';
+import { matchesTokens, tokenizeSearchQuery } from '../utils/searchMatch';
 import { ArtworkImg } from '../components/ArtworkImg';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { PersonAvatar } from '../components/PersonAvatar';
 import { TrackRow } from '../components/TrackRow';
+import { LazyLoadFooter, useLazyPagination } from '../components/LazyLoadFooter';
 
 type DiscoverTab = CreditRole | 'mix';
 type PersonSort = 'songs' | 'az';
-
-const CARDS_PAGE_SIZE = 20;
 
 export const ExploreView: React.FC = () => {
   const {
@@ -37,7 +37,6 @@ export const ExploreView: React.FC = () => {
   const [selectedLanguage, setSelectedLanguage] = useState<string>('All');
   const [personSort, setPersonSort] = useState<PersonSort>('songs');
   const [personQuery, setPersonQuery] = useState<string>('');
-  const [visibleCardsCount, setVisibleCardsCount] = useState<number>(CARDS_PAGE_SIZE);
   const [activeMood, setActiveMood] = useState<string>(route.mood ?? 'All');
 
   // Custom Interest Mix Builder state
@@ -69,22 +68,20 @@ export const ExploreView: React.FC = () => {
     }
   }, [creditsIndex, discoverTab]);
 
-  useEffect(() => {
-    setVisibleCardsCount(CARDS_PAGE_SIZE);
-  }, [discoverTab, selectedLanguage, personSort, personQuery]);
-
   // Filtered & sorted list of people for the active role tab
   const filteredPeople = useMemo(() => {
     if (discoverTab === 'mix') return [];
     const base = creditsIndex.byRole[discoverTab] ?? [];
-    const q = personQuery.trim().toLowerCase();
+    const tokens = tokenizeSearchQuery(personQuery);
     const langLower = selectedLanguage.toLowerCase();
 
     const matched = base.filter((p) => {
       if (selectedLanguage !== 'All') {
         if (!p.languages.some((l) => l.toLowerCase() === langLower)) return false;
       }
-      if (q && !p.name.toLowerCase().includes(q)) return false;
+      if (tokens.length > 0 && !matchesTokens(`${p.name} ${p.languages.join(' ')}`, tokens)) {
+        return false;
+      }
       return true;
     });
 
@@ -94,10 +91,13 @@ export const ExploreView: React.FC = () => {
     return matched;
   }, [creditsIndex, discoverTab, personQuery, personSort, selectedLanguage]);
 
-  const visiblePeople = useMemo(
-    () => filteredPeople.slice(0, visibleCardsCount),
-    [filteredPeople, visibleCardsCount]
-  );
+  const peoplePagination = useLazyPagination(filteredPeople, {
+    initialSize: 20,
+    pageSize: 20,
+    resetKey: `${discoverTab}|${selectedLanguage}|${personSort}|${personQuery}`,
+  });
+
+  const visiblePeople = peoplePagination.visibleItems;
 
   // Batch prefetch Wikipedia thumbnails ONLY for currently visible cards + top iconic combos
   useEffect(() => {
@@ -156,6 +156,14 @@ export const ExploreView: React.FC = () => {
     mixMood,
     mixSinger,
   ]);
+
+  const mixQueueIds = useMemo(() => mixTracks.map((t) => t.id), [mixTracks]);
+
+  const mixPagination = useLazyPagination(mixTracks, {
+    initialSize: 15,
+    pageSize: 25,
+    resetKey: `${mixHero}|${mixHeroine}|${mixDirector}|${mixSinger}|${mixLanguage}|${mixMood}|${mixMatchMode}`,
+  });
 
   const autoMixLabel = useMemo(() => {
     const parts = [
@@ -248,15 +256,24 @@ export const ExploreView: React.FC = () => {
 
   const filteredMoodTracks = useMemo(() => {
     if (activeMood === 'All') {
-      return catalogTracks.slice(0, hasSheetData ? 12 : 5);
+      return catalogTracks;
     }
     const target = activeMood.toLowerCase();
-    return catalogTracks
-      .filter((t) =>
-        t.moods.some((m) => m.toLowerCase() === target || m.toLowerCase().includes(target))
-      )
-      .slice(0, 20);
-  }, [activeMood, catalogTracks, hasSheetData]);
+    return catalogTracks.filter((t) =>
+      t.moods.some((m) => m.toLowerCase() === target || m.toLowerCase().includes(target))
+    );
+  }, [activeMood, catalogTracks]);
+
+  const moodQueueIds = useMemo(
+    () => filteredMoodTracks.map((t) => t.id),
+    [filteredMoodTracks]
+  );
+
+  const moodPagination = useLazyPagination(filteredMoodTracks, {
+    initialSize: 15,
+    pageSize: 20,
+    resetKey: activeMood,
+  });
 
   const roleTabs: Array<{ id: DiscoverTab; label: string; count?: number }> = [
     { id: 'hero', label: 'Heroes', count: creditsIndex.byRole.hero.length },
@@ -522,7 +539,7 @@ export const ExploreView: React.FC = () => {
                     />
                     <button
                       type="button"
-                      onClick={() => playList(mixTracks.map((t) => t.id), false)}
+                      onClick={() => playList(mixQueueIds, false)}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-brand-primary hover:bg-brand-hover text-on-brand-primary font-label text-[13px] font-semibold min-h-[44px] whitespace-nowrap transition-colors"
                     >
                       <MaterialIcon name="play_arrow" filled className="text-[18px]" />
@@ -530,7 +547,7 @@ export const ExploreView: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => playList(mixTracks.map((t) => t.id), true)}
+                      onClick={() => playList(mixQueueIds, true)}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-elevated border border-white/10 hover:border-brand-primary/50 text-text-primary font-label text-[13px] font-semibold min-h-[44px] whitespace-nowrap transition-colors"
                     >
                       <MaterialIcon name="shuffle" className="text-[17px]" />
@@ -549,20 +566,26 @@ export const ExploreView: React.FC = () => {
               </div>
 
               {mixTracks.length > 0 && (
-                <div className="rounded-xl bg-canvas/50 border border-white/10 divide-y divide-border-subtle overflow-hidden">
-                  {mixTracks.slice(0, 15).map((track, idx) => (
-                    <TrackRow
-                      key={track.id}
-                      track={track}
-                      index={idx}
-                      queueContext={mixTracks.map((t) => t.id)}
-                    />
-                  ))}
-                  {mixTracks.length > 15 && (
-                    <p className="px-4 py-3 font-caption text-[13px] text-text-secondary">
-                      Showing first 15 of {mixTracks.length} matching tracks — click Play Mix or Save Playlist to listen to all.
-                    </p>
-                  )}
+                <div className="rounded-xl bg-canvas/50 border border-white/10 overflow-hidden">
+                  <div className="divide-y divide-border-subtle">
+                    {mixPagination.visibleItems.map((track, idx) => (
+                      <TrackRow
+                        key={track.id}
+                        track={track}
+                        index={idx}
+                        queueContext={mixQueueIds}
+                      />
+                    ))}
+                  </div>
+                  <LazyLoadFooter
+                    visibleCount={mixPagination.visibleCount}
+                    totalCount={mixPagination.totalCount}
+                    hasMore={mixPagination.hasMore}
+                    pageSize={mixPagination.pageSize}
+                    itemLabel="matching songs"
+                    onLoadMore={mixPagination.loadMore}
+                    sentinelRef={mixPagination.sentinelRef}
+                  />
                 </div>
               )}
             </div>
@@ -639,16 +662,17 @@ export const ExploreView: React.FC = () => {
                 </div>
               )}
 
-              {visibleCardsCount < filteredPeople.length && (
-                <div className="flex justify-center pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setVisibleCardsCount((prev) => prev + CARDS_PAGE_SIZE)}
-                    className="px-6 py-2.5 rounded-full bg-elevated border border-white/10 hover:border-brand-primary/50 font-label text-[13px] font-semibold text-text-primary min-h-[44px] transition-colors"
-                  >
-                    Show more {CREDIT_ROLE_META[discoverTab].plural.toLowerCase()} (
-                    {filteredPeople.length - visibleCardsCount} left)
-                  </button>
+              {peoplePagination.totalCount > peoplePagination.pageSize && (
+                <div className="rounded-2xl bg-surface/60 border border-white/10 overflow-hidden">
+                  <LazyLoadFooter
+                    visibleCount={peoplePagination.visibleCount}
+                    totalCount={peoplePagination.totalCount}
+                    hasMore={peoplePagination.hasMore}
+                    pageSize={peoplePagination.pageSize}
+                    itemLabel={CREDIT_ROLE_META[discoverTab].plural.toLowerCase()}
+                    onLoadMore={peoplePagination.loadMore}
+                    sentinelRef={peoplePagination.sentinelRef}
+                  />
                 </div>
               )}
             </>
@@ -843,20 +867,33 @@ export const ExploreView: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle overflow-hidden">
+        <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 overflow-hidden">
           {filteredMoodTracks.length === 0 ? (
             <p className="p-6 font-body text-[15px] text-text-secondary">
               No tracks found for mood &ldquo;{activeMood}&rdquo;.
             </p>
           ) : (
-            filteredMoodTracks.map((track, idx) => (
-              <TrackRow
-                key={track.id}
-                track={track}
-                index={idx}
-                queueContext={filteredMoodTracks.map((t) => t.id)}
+            <>
+              <div className="divide-y divide-border-subtle">
+                {moodPagination.visibleItems.map((track, idx) => (
+                  <TrackRow
+                    key={track.id}
+                    track={track}
+                    index={idx}
+                    queueContext={moodQueueIds}
+                  />
+                ))}
+              </div>
+              <LazyLoadFooter
+                visibleCount={moodPagination.visibleCount}
+                totalCount={moodPagination.totalCount}
+                hasMore={moodPagination.hasMore}
+                pageSize={moodPagination.pageSize}
+                itemLabel="songs"
+                onLoadMore={moodPagination.loadMore}
+                sentinelRef={moodPagination.sentinelRef}
               />
-            ))
+            </>
           )}
         </div>
       </section>

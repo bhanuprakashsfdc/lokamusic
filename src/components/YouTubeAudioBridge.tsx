@@ -36,7 +36,7 @@ interface YTNamespace {
       events?: {
         onReady?: (event: { target: YTPlayer }) => void;
         onStateChange?: (event: { data: number; target: YTPlayer }) => void;
-        onError?: () => void;
+        onError?: (event: { data: number; target: YTPlayer }) => void;
       };
     }
   ) => YTPlayer;
@@ -92,6 +92,25 @@ function loadYouTubeApi(): Promise<YTNamespace> {
   return ytApiPromise;
 }
 
+const MAX_CONSECUTIVE_SKIPS = 8;
+
+function getYouTubeErrorReason(code?: number): string {
+  switch (code) {
+    case 100:
+      return 'video removed or private';
+    case 101:
+    case 150:
+    case 153:
+      return 'region or embed restricted';
+    case 2:
+      return 'invalid video link';
+    case 5:
+      return 'not playable in browser';
+    default:
+      return 'video unavailable';
+  }
+}
+
 /**
  * Persistent YouTube + Direct Audio + Lock-Screen MediaSession bridge.
  * - Stays hidden off-screen for uninterrupted background audio on browse pages & Gym Lock mode.
@@ -133,7 +152,13 @@ export const YouTubeAudioBridge: React.FC = () => {
   const lastProgrammaticPlayAtRef = useRef<number>(0);
   const resumeAfterUnlockRef = useRef<boolean>(false);
   const hiddenRetryTimerRef = useRef<number | null>(null);
+  const autoSkipTimerRef = useRef<number | null>(null);
+  const consecutiveSkipCountRef = useRef<number>(0);
+  const failedStreakIdsRef = useRef<Set<string>>(new Set());
+  const erroredVideoReasonsRef = useRef<Map<string, string>>(new Map());
+  const lastHandledErrorKeyRef = useRef<string | null>(null);
 
+  const currentTrackRef = useRef(currentTrack);
   const isPlayingRef = useRef(isPlaying);
   const progressRef = useRef(progressSec);
   const volumeRef = useRef(volume);
@@ -144,7 +169,9 @@ export const YouTubeAudioBridge: React.FC = () => {
   const nextTrackRef = useRef(nextTrack);
   const prevTrackRef = useRef(prevTrack);
   const seekToRef = useRef(seekTo);
+  const showToastRef = useRef(showToast);
 
+  currentTrackRef.current = currentTrack;
   isPlayingRef.current = isPlaying;
   progressRef.current = progressSec;
   volumeRef.current = volume;
@@ -155,6 +182,71 @@ export const YouTubeAudioBridge: React.FC = () => {
   nextTrackRef.current = nextTrack;
   prevTrackRef.current = prevTrack;
   seekToRef.current = seekTo;
+  showToastRef.current = showToast;
+
+  const clearPendingAutoSkip = () => {
+    if (autoSkipTimerRef.current !== null) {
+      window.clearTimeout(autoSkipTimerRef.current);
+      autoSkipTimerRef.current = null;
+    }
+  };
+
+  const resetErrorStreak = () => {
+    consecutiveSkipCountRef.current = 0;
+    failedStreakIdsRef.current.clear();
+    lastHandledErrorKeyRef.current = null;
+  };
+
+  const handleTrackLoadFailureRef = useRef<(trackId: string, reason: string, mediaKey: string) => void>(
+    () => undefined
+  );
+
+  handleTrackLoadFailureRef.current = (trackId: string, reason: string, mediaKey: string) => {
+    erroredVideoReasonsRef.current.set(mediaKey, reason);
+
+    // Only auto-skip when playback is actively intended (avoid auto-playing on paused initial load)
+    if (!isPlayingRef.current) {
+      showToastRef.current(`"${currentTrackRef.current.title}" is unavailable (${reason}).`);
+      return;
+    }
+
+    // Ignore duplicate error callbacks for the exact same failed track instance
+    const errKey = `${trackId}:${mediaKey}`;
+    if (lastHandledErrorKeyRef.current === errKey) {
+      return;
+    }
+    lastHandledErrorKeyRef.current = errKey;
+
+    clearPendingAutoSkip();
+
+    // Circuit breaker: stop if we looped back to an already-failed track or hit consecutive limit
+    if (
+      failedStreakIdsRef.current.has(trackId) ||
+      consecutiveSkipCountRef.current >= MAX_CONSECUTIVE_SKIPS
+    ) {
+      resetErrorStreak();
+      setPlayingStateRef.current(false);
+      showToastRef.current(
+        'Skipped multiple unavailable songs — playback paused. Try another playlist or check connection.'
+      );
+      return;
+    }
+
+    failedStreakIdsRef.current.add(trackId);
+    consecutiveSkipCountRef.current += 1;
+
+    const failedTitle = currentTrackRef.current.title;
+    showToastRef.current(`Skipping "${failedTitle}" (${reason})…`);
+
+    autoSkipTimerRef.current = window.setTimeout(() => {
+      autoSkipTimerRef.current = null;
+      // Only skip if we are still on the same broken track and still playing
+      if (isPlayingRef.current && currentTrackRef.current.id === trackId) {
+        lastHandledErrorKeyRef.current = null;
+        nextTrackRef.current();
+      }
+    }, 650);
+  };
 
   const directAudioUrl = currentTrack.audioUrl ?? null;
   const videoId = directAudioUrl ? null : currentTrack.youtubeVideoId ?? null;
@@ -475,8 +567,15 @@ export const YouTubeAudioBridge: React.FC = () => {
               // 0 === ENDED, 1 === PLAYING, 2 === PAUSED
               if (e.data === 0) {
                 onEndedRef.current();
-              } else if (e.data === 1 && !isPlayingRef.current) {
-                onPlayStateSyncRef.current(true);
+              } else if (e.data === 1) {
+                clearPendingAutoSkip();
+                resetErrorStreak();
+                if (loadedVideoIdRef.current) {
+                  erroredVideoReasonsRef.current.delete(loadedVideoIdRef.current);
+                }
+                if (!isPlayingRef.current) {
+                  onPlayStateSyncRef.current(true);
+                }
               } else if (e.data === 2 && isPlayingRef.current) {
                 // If mobile OS force-paused the YouTube iframe because the phone screen locked,
                 // immediately try resuming once and preserve playing intent for lock-screen/unlock resume.
@@ -497,8 +596,15 @@ export const YouTubeAudioBridge: React.FC = () => {
                 }
               }
             },
-            onError: () => {
-              showToast('This YouTube video cannot be embedded — try opening it on YouTube.');
+            onError: (e) => {
+              const reason = getYouTubeErrorReason(e?.data);
+              const failedMediaKey =
+                loadedVideoIdRef.current ?? currentTrackRef.current.youtubeVideoId ?? 'yt';
+              handleTrackLoadFailureRef.current(
+                currentTrackRef.current.id,
+                reason,
+                failedMediaKey
+              );
             },
           },
         });
@@ -510,16 +616,33 @@ export const YouTubeAudioBridge: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [showToast, videoId]);
+  }, [videoId]);
 
   // Switch videos or stop when leaving a YouTube track
   useEffect(() => {
+    clearPendingAutoSkip();
+    lastHandledErrorKeyRef.current = null;
+    if (!isPlaying) {
+      resetErrorStreak();
+    }
+
     const player = playerRef.current;
     if (!player || !readyRef.current) return;
 
     if (!videoId) {
       player.pauseVideo();
       loadedVideoIdRef.current = null;
+      return;
+    }
+
+    // If this exact already-loaded video threw a restriction/unavailable error while paused, skip immediately on Play
+    if (
+      isPlaying &&
+      loadedVideoIdRef.current === videoId &&
+      erroredVideoReasonsRef.current.has(videoId)
+    ) {
+      const cachedReason = erroredVideoReasonsRef.current.get(videoId) ?? 'video unavailable';
+      handleTrackLoadFailureRef.current(currentTrack.id, cachedReason, videoId);
       return;
     }
 
@@ -541,7 +664,33 @@ export const YouTubeAudioBridge: React.FC = () => {
       resumeAfterUnlockRef.current = false;
       player.pauseVideo();
     }
-  }, [isPlaying, videoId]);
+  }, [currentTrack.id, isPlaying, videoId]);
+
+  // Watchdog for silently blocked / geo-restricted YouTube videos that stay unstarted with 0 duration
+  useEffect(() => {
+    if (!videoId || !isPlaying) return;
+    const trackId = currentTrack.id;
+    const timer = window.setTimeout(() => {
+      if (document.hidden || !isPlayingRef.current || currentTrackRef.current.id !== trackId) {
+        return;
+      }
+      const player = playerRef.current;
+      if (!player || !readyRef.current || loadedVideoIdRef.current !== videoId) return;
+      try {
+        const state = player.getPlayerState?.();
+        const dur = player.getDuration?.() ?? 0;
+        const cur = player.getCurrentTime?.() ?? 0;
+        // -1 === UNSTARTED with no metadata loaded after 7s (never skip during 3 === BUFFERING)
+        if (state === -1 && dur <= 0 && cur <= 0) {
+          handleTrackLoadFailureRef.current(trackId, 'region restricted or unavailable', videoId);
+        }
+      } catch {
+        // ignore transient iframe error
+      }
+    }, 7000);
+
+    return () => window.clearTimeout(timer);
+  }, [currentTrack.id, isPlaying, videoId]);
 
   // Volume sync
   useEffect(() => {
@@ -594,6 +743,7 @@ export const YouTubeAudioBridge: React.FC = () => {
   // Cleanup on unmount
   useEffect(() => {
     return () => {
+      clearPendingAutoSkip();
       if (playerRef.current) {
         try {
           playerRef.current.destroy();
@@ -628,11 +778,22 @@ export const YouTubeAudioBridge: React.FC = () => {
         }}
         onEnded={() => onEndedRef.current()}
         onPlay={() => {
+          clearPendingAutoSkip();
+          resetErrorStreak();
           if (!isPlayingRef.current) onPlayStateSyncRef.current(true);
         }}
         onPause={() => {
           if (isPlayingRef.current && !directAudioRef.current?.ended) {
             onPlayStateSyncRef.current(false);
+          }
+        }}
+        onError={() => {
+          if (directAudioUrl) {
+            handleTrackLoadFailureRef.current(
+              currentTrackRef.current.id,
+              'audio source unavailable',
+              directAudioUrl
+            );
           }
         }}
       />

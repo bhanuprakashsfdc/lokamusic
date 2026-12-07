@@ -631,9 +631,18 @@ function parseCreditList(raw: string | undefined, rejectBareLanguages = false): 
   return result;
 }
 
+function cleanMovieName(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const val = raw.replace(/\s+/g, ' ').trim();
+  if (!val || /^#(N\/A|VALUE!|REF!|NAME\?|ERROR!)/i.test(val)) return undefined;
+  if (INVALID_CREDIT_VALUES.has(val.toLowerCase())) return undefined;
+  return val;
+}
+
 export function buildYouTubeTrack(params: {
   title: string;
   artist: string;
+  movie?: string;
   language?: string;
   genre?: string;
   mood?: string;
@@ -662,6 +671,7 @@ export function buildYouTubeTrack(params: {
 
   const cleanTitle = params.title.trim() || 'Untitled Track';
   const cleanArtist = params.artist.trim() || 'Unknown Artist';
+  const cleanMovie = cleanMovieName(params.movie);
   const cleanGenre = params.genre?.trim() || 'Indie / Alt';
   const cleanMood = params.mood?.trim() || 'Chill';
   const cleanLang = params.language?.trim() || undefined;
@@ -673,6 +683,13 @@ export function buildYouTubeTrack(params: {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)/g, '');
 
+  const movieSlug = cleanMovie
+    ? cleanMovie
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '') || 'movie'
+    : null;
+
   const ytUrl =
     params.youtubeUrl?.trim() ||
     (extractedId ? `https://www.youtube.com/watch?v=${extractedId}` : undefined);
@@ -682,8 +699,10 @@ export function buildYouTubeTrack(params: {
     title: cleanTitle,
     artistId: `yt-artist-${cleanArtist.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
     artistName: cleanArtist,
-    albumId: 'midnight-echoes-album',
-    albumTitle: params.sheetTab ? `Sheet: ${params.sheetTab}` : 'Personal YouTube Library',
+    albumId: movieSlug ? `sheet-album-movie-${movieSlug}` : 'midnight-echoes-album',
+    albumTitle:
+      cleanMovie ||
+      (params.sheetTab ? `Sheet: ${params.sheetTab}` : 'Personal YouTube Library'),
     durationSec: 210,
     coverUrl: extractedId ? getYouTubeThumbnail(extractedId) : '',
     plays: 'Personal Library',
@@ -693,6 +712,7 @@ export function buildYouTubeTrack(params: {
       .filter(Boolean),
     region: cleanLang || cleanGenre,
     genre: cleanGenre,
+    movie: cleanMovie,
     language: cleanLang,
     singers: params.singers && params.singers.length > 0 ? params.singers : undefined,
     musicDirectors:
@@ -722,6 +742,24 @@ function matchHeaderColumn(cell: string): string | null {
 
   if (c === 'song title' || c === 'title' || c === 'song' || c === 'track' || c.endsWith('song title')) {
     return 'title';
+  }
+  if (
+    c === 'movie' ||
+    c === 'movie name' ||
+    c === 'movies' ||
+    c === 'film' ||
+    c === 'film name' ||
+    c === 'cinema' ||
+    c === 'album' ||
+    c === 'album name' ||
+    c === 'soundtrack' ||
+    c === 'ost' ||
+    c === 'movie / album' ||
+    c === 'movie/album' ||
+    c.endsWith(' movie') ||
+    c.endsWith(' movie name')
+  ) {
+    return 'movie';
   }
   if (c === 'singer' || c === 'singers' || c === 'vocalist' || c === 'playback singer') {
     return 'singer';
@@ -836,6 +874,7 @@ export function parseLokaRows(
       const row = rows[r];
       const rawTitle = colMap.title !== undefined ? (row[colMap.title] ?? '') : '';
       const title = /^#(N\/A|VALUE!|REF!|NAME\?|ERROR!)/i.test(rawTitle) ? '' : rawTitle;
+      const movieCell = colMap.movie !== undefined ? (row[colMap.movie] ?? '') : '';
       const artist = colMap.artist !== undefined ? (row[colMap.artist] ?? '') : '';
       const language = colMap.language !== undefined ? (row[colMap.language] ?? '') : '';
       const genre = colMap.genre !== undefined ? (row[colMap.genre] ?? '') : '';
@@ -880,6 +919,7 @@ export function parseLokaRows(
       const track = buildYouTubeTrack({
         title: title || `YouTube Track ${tracks.length + 1}`,
         artist: artist || singerCell || 'YouTube Artist',
+        movie: movieCell || undefined,
         language,
         genre,
         mood,

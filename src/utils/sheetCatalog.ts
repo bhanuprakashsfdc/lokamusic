@@ -79,10 +79,60 @@ export function buildSheetCatalog(
     }
   }
 
-  // 3. Build derived Albums (one per Sheet Tab + per major Artist with >= 2 tracks)
+  // 3. Build derived Albums (Movie Soundtracks + one per Sheet Tab + per Artist)
   const albums: Album[] = [];
   const artistAlbumIds = new Map<string, string[]>();
 
+  // 3a. Movie Soundtracks (grouped by normalized movie name)
+  const movieGroups = new Map<string, { displayName: string; tracks: Track[] }>();
+  for (const track of youtubeTracks) {
+    const rawMovie = track.movie?.trim();
+    if (!rawMovie) continue;
+    const movieKey = slugify(rawMovie);
+    const existing = movieGroups.get(movieKey);
+    if (existing) {
+      existing.tracks.push(track);
+    } else {
+      movieGroups.set(movieKey, { displayName: rawMovie, tracks: [track] });
+    }
+  }
+
+  Array.from(movieGroups.entries())
+    .sort((a, b) => b[1].tracks.length - a[1].tracks.length || a[1].displayName.localeCompare(b[1].displayName))
+    .forEach(([movieSlug, { displayName, tracks }]) => {
+      const first = tracks[0];
+      const directors = Array.from(
+        new Set(tracks.flatMap((t) => t.musicDirectors ?? []))
+      ).slice(0, 2);
+      const heroes = Array.from(
+        new Set(tracks.flatMap((t) => t.heroes ?? []))
+      ).slice(0, 2);
+      const uniqueArtists = Array.from(new Set(tracks.map((t) => t.artistName)));
+      const creditLabel = [
+        directors.length ? directors.join(', ') : '',
+        heroes.length ? heroes.join(', ') : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+
+      albums.push({
+        id: `sheet-album-movie-${movieSlug}`,
+        title: displayName,
+        artistId: first.artistId,
+        artistName:
+          creditLabel ||
+          (uniqueArtists.length > 1
+            ? `${uniqueArtists[0]} & ${uniqueArtists.length - 1} more`
+            : uniqueArtists[0]),
+        year: new Date().getFullYear(),
+        type: tracks.length >= 4 ? 'Album' : tracks.length >= 2 ? 'EP' : 'Single',
+        coverUrl: first.coverUrl || IMAGES.albumDeccanNights,
+        trackIds: tracks.map((t) => t.id),
+        audioTag: 'Movie Soundtrack',
+      });
+    });
+
+  // 3b. One Album per Sheet Tab
   orderedTabNames.forEach((tabName) => {
     const tracks = tabGroups.get(tabName) ?? [];
     if (tracks.length === 0) return;

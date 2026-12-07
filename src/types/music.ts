@@ -44,6 +44,7 @@ export interface Track {
   moods: string[];
   region: string;
   genre: string;
+  movie?: string;
   language?: string;
   singers?: string[];
   musicDirectors?: string[];
