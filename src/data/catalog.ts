@@ -1,30 +1,27 @@
 import { Album, Artist, AudioDevice, Playlist, PodcastItem, Track } from '../types/music';
+import heroStudioImg from '../assets/images/hero_studio_1796650479248.jpg';
+import coverMidnightEchoesImg from '../assets/images/cover_midnight_echoes_1796650479913.jpg';
+import coverDeccanNightsImg from '../assets/images/cover_deccan_nights_1796650483344.jpg';
+import coverMonsoonRagaImg from '../assets/images/cover_monsoon_raga_1796650481650.jpg';
+import coverNeonBhangraImg from '../assets/images/cover_neon_bhangra_1796650483670.jpg';
+import coverLofiVinylImg from '../assets/images/cover_lofi_vinyl_1796650710990.jpg';
+import coverIndieHorizonImg from '../assets/images/cover_indie_horizon_1796650708836.jpg';
+import avatarArtistPortraitImg from '../assets/images/avatar_artist_portrait_1796650485274.jpg';
+import avatarFemaleArtistImg from '../assets/images/avatar_female_artist_1796650713013.jpg';
 
 export const IMAGES = {
-  avatarListener:
-    'https://lh3.googleusercontent.com/aida/ALJJyrA01LsW_ZJpbIhcrW3RiSHHS7PWKZCVEWnLHH8eRJFWea8DwBQL0OQPXpP5sgjViRRg7K78o12T1BWFIakN9SrRuPMDfdmIqb14JNNdqHDhdFIvevMlLnjnE1QnnnKe9uya1g_8oAxxuc0dRH1ygfpVbkNjd_L-wcLtVu0HNtCHuqd99vv5g0WFx_qh4cR8yjF1ntyXSw0lFqsCMw-ElQ3SGVgXdMMSmRlB-3lqspG-2asIgsWlukUnKg',
-  heroFeatured:
-    'https://lh3.googleusercontent.com/aida/ALJJyrC9rKmF83-jlBGiFtGLLO3_ddodnyWkqoS72mLEmS6igWELujtQ9hhB8dLGhno1l_oYlywH4602vCMXnuHCYDVKMLUzI0wq8-1GYXIQ-FuzCUnQsd_AH8O5a-8U_vTvxXXZcxEtp8QtBtSKse_D6ekdTgKhcveEvYgltOlQTCn4CCHBJU65lCDu0rqhY9GGzUjDl2lN2qEGl5uufCiy6-76BJ_1dfKIA3XmTUa1YL0DV-nrghGyJoqJ83VVEj8',
-  albumMidnightEchoes:
-    'https://lh3.googleusercontent.com/aida/ALJJyrCgBdSo4Hw51Odk7cU0TJPG-wMfX-uUOpMI1UCPRLxQMjPIqWCedhPVfKcpzmd8gnyj3z78kS3Bd1xN81sT2a-BSuUY-tXB7Upb6fL36xT3t1DpLe3yh-kgDzxiWZPWqlU1v5LjCeQqjOpUGHVnpfj2p4-32dJaBjvQQNxjhpHbEhNfZneYHXgeE7U0qyIEDIQwTWplcOlONs4m5fgJ6rzEIbA0safGfLR9cnlHGpc0drn4C0_chGYhtXR-5ybCCQ',
-  playlistTopIndia:
-    'https://lh3.googleusercontent.com/aida/ALJJyrBeMANkNeQsbKC0MC6PcIDs7CgjvH8YsIVUMhK-fS-PcqkHcmDeERFpXVlDdpxeMiPHiBV6J7NIxsEDmQUuzGHNHTzwn_gZi1ikMMFsZcThN6fK2FrP0NfRPQyBSVNiMm80qOFuCQhGbFArMo6AfUWCp054hDsxRCXhc3cIyE_8LcrPyGBeasnt85OovUKb5eQwpdB4RLehJkl-yM0lbKwK2zmavbJddFybryCzdZSuY-CSyQFNAME6Q-N34g',
-  albumDeccanNights:
-    'https://lh3.googleusercontent.com/aida/ALJJyrCf83mvUO3g1D4ltN0YB1bpDP4tWMFCo9H1uBiZr96uGGByAvCVE0Lmibbsnlq7eNezJGoTYFyCB5FgIVlzz8ZqRprasnoXmynS5dHYoe-zdXqcAjgAQrslElZ_l06LFcqb6r8sPaU8WWPQqA9rBEcJhTzjDod-0fl8VPhZDYai-JG9YWYyhw75NQ1X_jLL9n-415h5Jt7TkHeQCullWP50yRPVrGXKIPekiA6g5T3A5vqFF6LsnCy4fN2aMeI',
-  playlistLofiChill:
-    'https://lh3.googleusercontent.com/aida/ALJJyrCshIjOlNo3tJN4axyc14Vn-tmWPAhAcyT1VWnMyby7SLn5Hp18XLEs1aucMnSd-n1NIWHgBMgLsGbH1EdkoWLTfS6nBLRTFCHh3k9_XgYkXJzS5LCeyDMAtW2qek-S5PeDIwHNUzxSltJaB4-t_tzPvUH0jC-G5WJ0XYBz7ogYF4kb59ePEV4MIX0prd2eMv0Yc3vL6ULJ7wwhwA_EZvFuUUfYCRPQ9qGhS7gOD4aFOgGyEAqkz_1lusBiRA',
-  albumMonsoonRaga:
-    'https://lh3.googleusercontent.com/aida/ALJJyrCzn2BKqzgbyvhn3ng8-ykVlCr1mpmz-Hd1P1SpRH3X9iUD6rU1fIxCPgC7nQGSOIKsYEVgS6DZC7OUTe8gZaHsMZSOuRY7PT14-IR0wAnMLuJC_P6Bu2rcNr436fkW4hBv7QR5Z9A_6wcbZQy7OoOvN_YIHGCvs6qSutySjNtoOHsA60qEk36p7pJENc9MHwdCy6uUBq_cFrNOJyAhjbNcWSJnC7WfH3wmkfiG2NOaPc0AxRmjXX3jnkI6hw',
-  albumIndieHorizon:
-    'https://lh3.googleusercontent.com/aida/ALJJyrA7YN3dpbmdv1_m0qhVe_MMdw1-CPhlgMMnmufcHkMkWxSluInV3Lwl578ck_7vz8440RPyKNLPk3MhziyLC2AO4YG9s2KY7ep3hW_MbczoaHeKZOb4Awq2EZIEAetge_16O72dDZSJCgMosuhGzP0tV0w_wRRzhewoUvf7DOQVJFtvA5zIdWRFWFpbH7HI7XQOMHg_9mFdqyqr8jhJJE88dsPQV4pITJRRLgRpGUb626EVkZAP1QAEdEmvTg',
-  albumNeonBhangra:
-    'https://lh3.googleusercontent.com/aida/ALJJyrDDJfOH-06fgU3CTU2QxkZR4ueoEc3zMyo7U56aXHcdCQRMpnYs5tjfrI0tM3QxyaBNBKTbnz9ELhfNo0pPGEEWQKhvo3cc6ejYC2Qr-fFYaVcKFnz_KG3bM_Wqz711dQ9RnX7JC4IWNvBA75YHR57hqfCGCK3ULgSZaqsT7L9a2ZlWJtP8BA5PW-jkorWftGZW8zsOhqV9x1V2l7CXvSIg0z73RU1wsvak4Bj06ZtOERYPbBdCPS7f3Fu7aQ',
-  artistArjunVerma:
-    'https://lh3.googleusercontent.com/aida/ALJJyrCF6a-b8FL64hQVBeNh34keH10snzw6SLxk_mpxoQ6tPfyOg2yvwPaEjbzo9_r7QIqY0QJw6dL2y1GzzFjxGVnYrAwQxd7WlZr9XlVsp3IdP2T_muGH33-fRNpBPKBRfodvDYEsc5AFcSpQvpmKEmNBhkbwEM9TZO94U6376Yg0xqcnIKtudsDCihzd4l9n6dwlkGl2wEiIgcMPzIckizXsf48dR3uZmJXoQCxfktmscmOeZQLBZ9B1Mgj8NQ',
-  albumVelvetGhazal:
-    'https://lh3.googleusercontent.com/aida/ALJJyrBePvKfiCu-nSB4kOY10TPgiMiTP1nrx79RTXFNJuzlaKa17_-0dkv88pbzXGE2QAgd3aV918qlUFzP6hRQdSgs_GoUTgPC5f5UDMSBJutFzMKwfdPnBHFAz4LNyNbd07brqTfQjnkD8UYoPiLMpoP6-2JtO4yBLduYPcxwvpUmOVgtzCAioQh_tb1HyHC4rByjYu_jUeM0LbtVa3ZpzqstvT-tl3ZsnRhchWxe7BM5SVzlndmjgykR-hHQf0A',
-  artistAnanyaRao:
-    'https://lh3.googleusercontent.com/aida/ALJJyrCCBBJGRlBT6oY-s0E_qZ_ux4BZbIobiGfotWXevOmQ7spnO-H0k-HwXHYiQx5mq50Q7NZoVOvtmewM3eFFNNzSjDfPAtnqqIcA7aeWDvb__jKDIkQpB1bTwsRm6bsZ4wi55vGlkDOEe2BKERPuesmRzMujMPCjY9zRAjkZxy0C6sN1Y-0z41QH2Jqc6nNkM9Zy312qf2bD4odcHOGeagiMRg1VXoiSxWjUf7elE_LtYf1DNTh8OMDeF2qg',
+  avatarListener: avatarArtistPortraitImg,
+  heroFeatured: heroStudioImg,
+  albumMidnightEchoes: coverMidnightEchoesImg,
+  playlistTopIndia: heroStudioImg,
+  albumDeccanNights: coverDeccanNightsImg,
+  playlistLofiChill: coverLofiVinylImg,
+  albumMonsoonRaga: coverMonsoonRagaImg,
+  albumIndieHorizon: coverIndieHorizonImg,
+  albumNeonBhangra: coverNeonBhangraImg,
+  artistArjunVerma: avatarArtistPortraitImg,
+  albumVelvetGhazal: coverDeccanNightsImg,
+  artistAnanyaRao: avatarFemaleArtistImg,
 };
 
 export const USER_PROFILE = {

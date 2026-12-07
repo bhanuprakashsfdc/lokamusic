@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLoka } from '../context/LokaContext';
 import { formatTime } from '../data/catalog';
 import { ArtworkImg } from '../components/ArtworkImg';
 import { DevicePickerModal } from '../components/DevicePickerModal';
 import { MaterialIcon } from '../components/MaterialIcon';
+import { VIDEO_STAGE_SLOT_ID } from '../components/YouTubeAudioBridge';
 
 export const NowPlayingView: React.FC = () => {
   const {
@@ -34,6 +35,21 @@ export const NowPlayingView: React.FC = () => {
   } = useLoka();
 
   const [deviceModalOpen, setDeviceModalOpen] = useState(false);
+  const hasYouTubeVideo = Boolean(currentTrack.youtubeVideoId);
+  const [stageMode, setStageMode] = useState<'video' | 'artwork'>(
+    hasYouTubeVideo ? 'video' : 'artwork'
+  );
+  const [cinemaWide, setCinemaWide] = useState(false);
+
+  // Automatically show video when switching to a YouTube track in fullscreen
+  useEffect(() => {
+    setStageMode(hasYouTubeVideo ? 'video' : 'artwork');
+    if (!hasYouTubeVideo) {
+      setCinemaWide(false);
+    }
+  }, [currentTrack.id, hasYouTubeVideo]);
+
+  const showLiveVideo = hasYouTubeVideo && stageMode === 'video';
 
   const isLiked = likedTrackIds.includes(currentTrack.id);
   const progressPct = Math.min(100, Math.max(0, (progressSec / currentTrack.durationSec) * 100));
@@ -117,20 +133,112 @@ export const NowPlayingView: React.FC = () => {
       </header>
 
       {/* Main Immersive Stage */}
-      <main className="relative z-10 max-w-[1160px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center my-auto py-6">
-        {/* Left: Large Album Artwork */}
-        <div className="lg:col-span-6 flex flex-col items-center">
-          <div className="relative w-full max-w-md aspect-square rounded-2xl overflow-hidden border border-white/15 shadow-2xl">
-            <ArtworkImg
-              src={currentTrack.coverUrl}
-              alt={currentTrack.title}
-              className="w-full h-full object-cover"
-            />
-          </div>
+      <main
+        className={`relative z-10 w-full mx-auto my-auto py-5 lg:py-6 ${
+          showLiveVideo && cinemaWide
+            ? 'max-w-[1180px] flex flex-col gap-6'
+            : 'max-w-[1220px] grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center'
+        }`}
+      >
+        {/* Left / Top: Live YouTube Video Stage or Album Artwork */}
+        <div
+          className={`${
+            showLiveVideo && cinemaWide
+              ? 'w-full'
+              : showLiveVideo
+              ? 'lg:col-span-7'
+              : 'lg:col-span-6'
+          } flex flex-col items-center gap-4 min-w-0`}
+        >
+          {showLiveVideo ? (
+            <div
+              className={`relative w-full ${
+                cinemaWide ? 'max-w-[1040px]' : 'max-w-[680px]'
+              } aspect-video rounded-2xl overflow-hidden border border-white/15 bg-black shadow-2xl`}
+            >
+              {/* Instant artwork poster underneath while YouTube player docks */}
+              <ArtworkImg
+                src={currentTrack.coverUrl}
+                alt={currentTrack.title}
+                className="absolute inset-0 w-full h-full object-cover opacity-40"
+              />
+              {/* Persistent YouTubeAudioBridge docks its live iframe directly over this slot */}
+              <div id={VIDEO_STAGE_SLOT_ID} className="relative z-10 w-full h-full" />
+            </div>
+          ) : (
+            <div className="relative w-full max-w-md aspect-square rounded-2xl overflow-hidden border border-white/15 shadow-2xl">
+              <ArtworkImg
+                src={currentTrack.coverUrl}
+                alt={currentTrack.title}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )}
+
+          {/* Video / Cover Art & Theater Controls for YouTube Tracks */}
+          {hasYouTubeVideo && (
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <div className="inline-flex items-center p-1 rounded-full bg-elevated/80 backdrop-blur-xl border border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setStageMode('video')}
+                  className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-label text-[13px] font-semibold transition-colors ${
+                    stageMode === 'video'
+                      ? 'bg-brand-primary text-on-brand-primary'
+                      : 'text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  <MaterialIcon name="smart_display" className="text-[17px]" />
+                  <span>Video</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStageMode('artwork');
+                    setCinemaWide(false);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-label text-[13px] font-semibold transition-colors ${
+                    stageMode === 'artwork'
+                      ? 'bg-brand-primary text-on-brand-primary'
+                      : 'text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  <MaterialIcon name="album" className="text-[17px]" />
+                  <span>Cover Art</span>
+                </button>
+              </div>
+
+              {showLiveVideo && (
+                <button
+                  type="button"
+                  onClick={() => setCinemaWide((w) => !w)}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full border font-label text-[13px] font-semibold transition-colors ${
+                    cinemaWide
+                      ? 'bg-brand-primary/15 border-brand-primary/50 text-brand-primary'
+                      : 'bg-elevated/80 border-white/10 text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  <MaterialIcon
+                    name={cinemaWide ? 'close_fullscreen' : 'open_in_full'}
+                    className="text-[16px]"
+                  />
+                  <span>{cinemaWide ? 'Split View' : 'Theater View'}</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Right: Track Metadata, Controls & Lyrics Preview */}
-        <div className="lg:col-span-6 min-w-0 flex flex-col gap-6">
+        {/* Right / Bottom: Track Metadata, Controls & Lyrics Preview */}
+        <div
+          className={`${
+            showLiveVideo && cinemaWide
+              ? 'w-full max-w-[820px] mx-auto'
+              : showLiveVideo
+              ? 'lg:col-span-5'
+              : 'lg:col-span-6'
+          } min-w-0 flex flex-col gap-6`}
+        >
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1 overflow-hidden">
               <h1

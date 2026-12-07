@@ -82,6 +82,7 @@ interface LokaContextValue {
   externalSeekRequest: number | null;
   clearExternalSeekRequest: () => void;
   syncYouTubeTime: (currentSec: number, durationSec?: number) => void;
+  syncYouTubePlayState: (playing: boolean) => void;
   handleYouTubeEnded: () => void;
 
   // Playback actions
@@ -185,11 +186,35 @@ interface StoredState {
   privateSession: boolean;
 }
 
+const EXPIRED_STITCH_IMG_RE = /^https?:\/\/lh3\.googleusercontent\.com\/aida\//i;
+
 function loadStoredState(): Partial<StoredState> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('loka_music_state_v1');
     if (!raw) return {};
-    return JSON.parse(raw) as Partial<StoredState>;
+    const parsed = JSON.parse(raw) as Partial<StoredState>;
+
+    if (Array.isArray(parsed.youtubeTracks)) {
+      parsed.youtubeTracks = parsed.youtubeTracks.map((t) => {
+        if (t.youtubeVideoId && (!t.coverUrl || EXPIRED_STITCH_IMG_RE.test(t.coverUrl))) {
+          return {
+            ...t,
+            coverUrl: `https://i.ytimg.com/vi/${t.youtubeVideoId}/hqdefault.jpg`,
+          };
+        }
+        return t;
+      });
+    }
+
+    if (Array.isArray(parsed.userPlaylists)) {
+      parsed.userPlaylists = parsed.userPlaylists.map((pl) =>
+        !pl.coverUrl || EXPIRED_STITCH_IMG_RE.test(pl.coverUrl)
+          ? { ...pl, coverUrl: ALBUMS[0].coverUrl }
+          : pl
+      );
+    }
+
+    return parsed;
   } catch {
     return {};
   }
@@ -711,6 +736,11 @@ export const LokaProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [currentTrack.durationSec, currentTrack.id, currentTrack.youtubeVideoId]
   );
 
+  const syncYouTubePlayState = useCallback((playing: boolean) => {
+    setHasUserInteractedAudio(true);
+    setIsPlaying(playing);
+  }, []);
+
   const handleYouTubeEnded = useCallback(() => {
     if (repeat === 'one') {
       setProgressSec(0);
@@ -1090,6 +1120,7 @@ export const LokaProvider: React.FC<{ children: React.ReactNode }> = ({ children
     externalSeekRequest,
     clearExternalSeekRequest,
     syncYouTubeTime,
+    syncYouTubePlayState,
     handleYouTubeEnded,
     playTrack,
     playList,

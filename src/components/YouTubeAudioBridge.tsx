@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLoka } from '../context/LokaContext';
 
 interface YTPlayer {
@@ -12,6 +12,7 @@ interface YTPlayer {
   setPlaybackRate: (rate: number) => void;
   getCurrentTime: () => number;
   getDuration: () => number;
+  getIframe?: () => HTMLIFrameElement;
   destroy: () => void;
 }
 
@@ -44,6 +45,15 @@ declare global {
   }
 }
 
+export const VIDEO_STAGE_SLOT_ID = 'loka-video-stage-slot';
+
+interface StageRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 let ytApiPromise: Promise<YTNamespace> | null = null;
 
 function loadYouTubeApi(): Promise<YTNamespace> {
@@ -74,11 +84,14 @@ function loadYouTubeApi(): Promise<YTNamespace> {
 }
 
 /**
- * Hidden YouTube IFrame API player that handles real playback whenever
- * the currently selected track has a `youtubeVideoId`.
+ * Persistent YouTube IFrame API player.
+ * - Stays hidden off-screen for uninterrupted background audio on browse pages.
+ * - Seamlessly docks over `#loka-video-stage-slot` in NowPlayingView (fullscreen)
+ *   without ever unmounting or reloading the iframe.
  */
 export const YouTubeAudioBridge: React.FC = () => {
   const {
+    route,
     currentTrack,
     isPlaying,
     volume,
@@ -86,6 +99,7 @@ export const YouTubeAudioBridge: React.FC = () => {
     externalSeekRequest,
     clearExternalSeekRequest,
     syncYouTubeTime,
+    syncYouTubePlayState,
     handleYouTubeEnded,
     showToast,
   } = useLoka();
@@ -94,17 +108,115 @@ export const YouTubeAudioBridge: React.FC = () => {
   const playerRef = useRef<YTPlayer | null>(null);
   const readyRef = useRef(false);
   const loadedVideoIdRef = useRef<string | null>(null);
+  const lastProgrammaticPlayAtRef = useRef<number>(0);
+
   const isPlayingRef = useRef(isPlaying);
   const volumeRef = useRef(volume);
   const speedRef = useRef(playbackSpeed);
   const onEndedRef = useRef(handleYouTubeEnded);
+  const onPlayStateSyncRef = useRef(syncYouTubePlayState);
 
   isPlayingRef.current = isPlaying;
   volumeRef.current = volume;
   speedRef.current = playbackSpeed;
   onEndedRef.current = handleYouTubeEnded;
+  onPlayStateSyncRef.current = syncYouTubePlayState;
 
   const videoId = currentTrack.youtubeVideoId ?? null;
+  const shouldAttemptDock = route.name === 'now-playing' && Boolean(videoId);
+  const [stageRect, setStageRect] = useState<StageRect | null>(null);
+
+  // Track the visible video stage slot in NowPlayingView so the live iframe aligns pixel-perfectly
+  useEffect(() => {
+    if (!shouldAttemptDock) {
+      setStageRect(null);
+      return;
+    }
+
+    let rafId = 0;
+    let slotResizeObserver: ResizeObserver | null = null;
+    let observedSlot: HTMLElement | null = null;
+
+    const measure = () => {
+      const slot = document.getElementById(VIDEO_STAGE_SLOT_ID);
+      if (!slot) {
+        if (observedSlot && slotResizeObserver) {
+          slotResizeObserver.unobserve(observedSlot);
+          observedSlot = null;
+        }
+        setStageRect(null);
+        return;
+      }
+
+      if (slot !== observedSlot) {
+        if (observedSlot && slotResizeObserver) {
+          slotResizeObserver.unobserve(observedSlot);
+        }
+        if (typeof ResizeObserver !== 'undefined') {
+          slotResizeObserver = slotResizeObserver ?? new ResizeObserver(() => scheduleMeasure());
+          slotResizeObserver.observe(slot);
+        }
+        observedSlot = slot;
+      }
+
+      const rect = slot.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) {
+        setStageRect(null);
+        return;
+      }
+
+      setStageRect((prev) => {
+        if (
+          prev &&
+          Math.abs(prev.left - rect.left) < 0.5 &&
+          Math.abs(prev.top - rect.top) < 0.5 &&
+          Math.abs(prev.width - rect.width) < 0.5 &&
+          Math.abs(prev.height - rect.height) < 0.5
+        ) {
+          return prev;
+        }
+        return {
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height,
+        };
+      });
+    };
+
+    const scheduleMeasure = () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(measure);
+    };
+
+    measure();
+    // Follow initial layout settles (e.g., smooth scrollTo top after route navigation)
+    const settleTimer = window.setTimeout(measure, 120);
+    const settleTimer2 = window.setTimeout(measure, 360);
+
+    const mutationObserver = new MutationObserver(() => {
+      scheduleMeasure();
+    });
+    mutationObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'id'],
+    });
+
+    window.addEventListener('resize', scheduleMeasure, { passive: true });
+    window.addEventListener('scroll', scheduleMeasure, { passive: true, capture: true });
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.clearTimeout(settleTimer);
+      window.clearTimeout(settleTimer2);
+      mutationObserver.disconnect();
+      if (slotResizeObserver) slotResizeObserver.disconnect();
+      window.removeEventListener('resize', scheduleMeasure);
+      window.removeEventListener('scroll', scheduleMeasure, true);
+    };
+  }, [shouldAttemptDock]);
 
   // Initialize player on first YouTube track
   useEffect(() => {
@@ -115,17 +227,19 @@ export const YouTubeAudioBridge: React.FC = () => {
       .then((YT) => {
         if (cancelled || !containerRef.current || playerRef.current) return;
         const hostEl = document.createElement('div');
+        hostEl.style.width = '100%';
+        hostEl.style.height = '100%';
         containerRef.current.innerHTML = '';
         containerRef.current.appendChild(hostEl);
 
         playerRef.current = new YT.Player(hostEl, {
-          height: '200',
-          width: '200',
+          height: '100%',
+          width: '100%',
           videoId,
           playerVars: {
             autoplay: isPlayingRef.current ? 1 : 0,
-            controls: 0,
-            disablekb: 1,
+            controls: 1,
+            fs: 1,
             modestbranding: 1,
             playsinline: 1,
             rel: 0,
@@ -134,6 +248,13 @@ export const YouTubeAudioBridge: React.FC = () => {
             onReady: (e) => {
               readyRef.current = true;
               loadedVideoIdRef.current = videoId;
+              const iframe = e.target.getIframe?.();
+              if (iframe) {
+                iframe.style.width = '100%';
+                iframe.style.height = '100%';
+                iframe.style.border = '0';
+                iframe.setAttribute('allowfullscreen', 'true');
+              }
               e.target.setVolume(Math.round(volumeRef.current * 100));
               try {
                 e.target.setPlaybackRate(speedRef.current);
@@ -141,13 +262,21 @@ export const YouTubeAudioBridge: React.FC = () => {
                 // ignore unsupported rate
               }
               if (isPlayingRef.current) {
+                lastProgrammaticPlayAtRef.current = Date.now();
                 e.target.playVideo();
               }
             },
             onStateChange: (e) => {
-              // 0 === ENDED
+              // 0 === ENDED, 1 === PLAYING, 2 === PAUSED
               if (e.data === 0) {
                 onEndedRef.current();
+              } else if (e.data === 1 && !isPlayingRef.current) {
+                onPlayStateSyncRef.current(true);
+              } else if (e.data === 2 && isPlayingRef.current) {
+                // Avoid brief pause flicker right after programmatic loadVideoById / playVideo
+                if (Date.now() - lastProgrammaticPlayAtRef.current > 800) {
+                  onPlayStateSyncRef.current(false);
+                }
               }
             },
             onError: () => {
@@ -178,6 +307,7 @@ export const YouTubeAudioBridge: React.FC = () => {
 
     if (loadedVideoIdRef.current !== videoId) {
       loadedVideoIdRef.current = videoId;
+      lastProgrammaticPlayAtRef.current = Date.now();
       if (isPlaying) {
         player.loadVideoById(videoId, 0);
       } else {
@@ -187,6 +317,7 @@ export const YouTubeAudioBridge: React.FC = () => {
     }
 
     if (isPlaying) {
+      lastProgrammaticPlayAtRef.current = Date.now();
       player.playVideo();
     } else {
       player.pauseVideo();
@@ -253,12 +384,28 @@ export const YouTubeAudioBridge: React.FC = () => {
     };
   }, []);
 
+  const isDocked = Boolean(shouldAttemptDock && stageRect);
+
   return (
     <div
-      aria-hidden="true"
-      className="fixed -left-[9999px] -top-[9999px] w-[200px] h-[200px] overflow-hidden opacity-0 pointer-events-none"
+      aria-hidden={!isDocked}
+      style={
+        isDocked && stageRect
+          ? {
+              left: `${stageRect.left}px`,
+              top: `${stageRect.top}px`,
+              width: `${stageRect.width}px`,
+              height: `${stageRect.height}px`,
+            }
+          : undefined
+      }
+      className={
+        isDocked
+          ? 'fixed z-20 rounded-2xl overflow-hidden bg-black shadow-2xl border border-white/15 pointer-events-auto opacity-100'
+          : 'fixed -left-[9999px] -top-[9999px] w-[320px] h-[180px] overflow-hidden opacity-0 pointer-events-none'
+      }
     >
-      <div ref={containerRef} />
+      <div ref={containerRef} className="w-full h-full" />
     </div>
   );
 };
