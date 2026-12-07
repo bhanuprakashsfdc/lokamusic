@@ -67,6 +67,7 @@ export const NowPlayingView: React.FC = () => {
   );
   const [cinemaWide, setCinemaWide] = useState(false);
   const [teleprompterOpen, setTeleprompterOpen] = useState(false);
+  const [studioToolsOpen, setStudioToolsOpen] = useState(false);
   const [screensaverActive, setScreensaverActive] = useState(false);
   const [clockText, setClockText] = useState(() =>
     new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -199,7 +200,7 @@ export const NowPlayingView: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen relative overflow-x-hidden flex flex-col justify-between p-5 lg:p-8">
+    <div className="min-h-[100dvh] relative overflow-x-hidden flex flex-col justify-between px-4 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] lg:p-8">
       {/* Dynamic Ambient Cinema Glow (Ambilight Mode #15) */}
       <div className="pointer-events-none fixed inset-0 z-0 transition-opacity duration-700">
         {ambilightEnabled ? (
@@ -219,19 +220,19 @@ export const NowPlayingView: React.FC = () => {
       </div>
 
       {/* Top Header */}
-      <header className="relative z-10 flex items-center justify-between max-w-[1280px] w-full mx-auto gap-3">
+      <header className="relative z-10 flex items-center justify-between max-w-[1280px] w-full mx-auto gap-2 sm:gap-3">
         <button
           type="button"
           onClick={goBack}
           aria-label="Minimize player"
-          className="w-11 h-11 shrink-0 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 flex items-center justify-center text-text-primary hover:bg-elevated transition-colors"
+          className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 flex items-center justify-center text-text-primary hover:bg-elevated transition-colors"
         >
           <MaterialIcon name="keyboard_arrow_down" className="text-[22px]" />
         </button>
 
         <div className="text-center min-w-0 flex-1 overflow-hidden px-1">
-          <p className="font-caption text-[12px] font-medium text-text-secondary uppercase tracking-widest truncate">
-            {currentTrack.source === 'youtube' ? 'Playing from YouTube Library' : 'Playing from Album'}
+          <p className="font-caption text-[11px] sm:text-[12px] font-medium text-text-secondary uppercase tracking-wider truncate">
+            {currentTrack.source === 'youtube' ? 'YouTube Library' : 'Now Playing'}
           </p>
           <button
             type="button"
@@ -241,7 +242,7 @@ export const NowPlayingView: React.FC = () => {
                 : navigate('album', { id: currentTrack.albumId })
             }
             title={currentTrack.albumTitle}
-            className="font-label text-[14px] font-semibold text-text-primary hover:text-brand-primary truncate max-w-[200px] sm:max-w-[420px] block mx-auto"
+            className="font-label text-[13px] sm:text-[14px] font-semibold text-text-primary hover:text-brand-primary truncate max-w-full sm:max-w-[420px] block mx-auto"
           >
             {currentTrack.albumTitle}
           </button>
@@ -253,7 +254,7 @@ export const NowPlayingView: React.FC = () => {
             onClick={() => setScreensaverActive(true)}
             aria-label="Cinema Screensaver Mode"
             title="Cinema Screensaver Mode"
-            className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 flex items-center justify-center text-text-secondary hover:text-text-primary transition-colors"
+            className="hidden sm:flex w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 items-center justify-center text-text-secondary hover:text-text-primary transition-colors"
           >
             <MaterialIcon name="tv" className="text-[19px]" />
           </button>
@@ -262,7 +263,7 @@ export const NowPlayingView: React.FC = () => {
             onClick={() => setCarModeOpen(true)}
             aria-label="Car Driving Mode"
             title="Car / Driving Mode"
-            className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 flex items-center justify-center text-text-secondary hover:text-brand-primary transition-colors"
+            className="hidden sm:flex w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 items-center justify-center text-text-secondary hover:text-brand-primary transition-colors"
           >
             <MaterialIcon name="directions_car" className="text-[19px]" />
           </button>
@@ -270,11 +271,11 @@ export const NowPlayingView: React.FC = () => {
             type="button"
             onClick={() => setGymLockOpen(true)}
             aria-label="Gym Pocket Lock"
-            title="Gym Pocket Lock — OLED black touch-locked screen"
-            className="inline-flex items-center gap-1.5 h-10 sm:h-11 px-3 rounded-full bg-elevated/80 backdrop-blur-xl border border-brand-primary/35 text-brand-primary hover:bg-brand-primary hover:text-on-brand-primary font-label text-[13px] font-semibold transition-colors"
+            title="Pocket Lock — OLED black touch-locked screen"
+            className="inline-flex items-center gap-1.5 h-10 sm:h-11 px-3 rounded-full bg-elevated/80 backdrop-blur-xl border border-brand-primary/35 text-brand-primary hover:bg-brand-primary hover:text-on-brand-primary font-label text-[13px] font-semibold transition-colors whitespace-nowrap"
           >
             <MaterialIcon name="fitness_center" className="text-[18px]" />
-            <span className="hidden md:inline">Gym Lock</span>
+            <span className="hidden md:inline">Pocket Lock</span>
           </button>
           <button
             type="button"
@@ -289,10 +290,10 @@ export const NowPlayingView: React.FC = () => {
 
       {/* Main Immersive Stage */}
       <main
-        className={`relative z-10 w-full mx-auto my-auto py-5 lg:py-6 ${
+        className={`relative z-10 w-full mx-auto my-auto py-3 sm:py-5 lg:py-6 ${
           showLiveVideo && cinemaWide
-            ? 'max-w-[1180px] flex flex-col gap-6'
-            : 'max-w-[1220px] grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center'
+            ? 'max-w-[1180px] flex flex-col gap-5 lg:gap-6'
+            : 'max-w-[1220px] grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7 lg:gap-10 items-center'
         }`}
       >
         {/* Left / Top: Live YouTube Video Stage or Album Artwork + Visualizer */}
@@ -319,15 +320,15 @@ export const NowPlayingView: React.FC = () => {
               <div id={VIDEO_STAGE_SLOT_ID} className="relative z-10 w-full h-full" />
             </div>
           ) : (
-            <div className="relative w-full max-w-md aspect-square rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-black">
+            <div className="relative w-full max-w-[240px] sm:max-w-[320px] lg:max-w-md aspect-square rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-black">
               <ArtworkImg
                 src={currentTrack.coverUrl}
                 alt={currentTrack.title}
                 className="w-full h-full object-cover"
               />
               {/* Spinning Vinyl Emblem + Live Ambient Audio Visualizer (#18) */}
-              <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex items-end justify-between gap-3">
-                <div className="flex items-end gap-1 h-9" aria-hidden="true">
+              <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex items-end justify-between gap-3">
+                <div className="flex items-end gap-1 h-7 sm:h-9" aria-hidden="true">
                   {[0.55, 0.9, 0.45, 1.0, 0.65, 0.85, 0.5, 0.95, 0.6].map((h, i) => (
                     <span
                       key={i}
@@ -343,31 +344,31 @@ export const NowPlayingView: React.FC = () => {
                   ))}
                 </div>
                 <div
-                  className={`w-10 h-10 rounded-full border-2 border-white/25 bg-black/70 flex items-center justify-center ${
+                  className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 border-white/25 bg-black/70 flex items-center justify-center ${
                     isPlaying ? 'animate-vinyl-spin' : ''
                   }`}
                   title={isPlaying ? 'Vinyl spinning' : 'Paused'}
                 >
-                  <div className="w-3 h-3 rounded-full bg-brand-primary" />
+                  <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-brand-primary" />
                 </div>
               </div>
             </div>
           )}
 
-          {/* Stage Controls: Video/Cover Art, Theater, Ambilight, Inline Teleprompter */}
-          <div className="flex flex-wrap items-center justify-center gap-2">
+          {/* Stage Controls: Video/Cover Art, Theater (desktop), Ambilight, Inline Teleprompter */}
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
             {hasYouTubeVideo && (
               <div className="inline-flex items-center p-1 rounded-full bg-elevated/80 backdrop-blur-xl border border-white/10">
                 <button
                   type="button"
                   onClick={() => setStageMode('video')}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-[13px] font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full font-label text-[12px] sm:text-[13px] font-semibold transition-colors whitespace-nowrap ${
                     stageMode === 'video'
                       ? 'bg-brand-primary text-on-brand-primary'
                       : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
-                  <MaterialIcon name="smart_display" className="text-[17px]" />
+                  <MaterialIcon name="smart_display" className="text-[16px]" />
                   <span>Video</span>
                 </button>
                 <button
@@ -376,14 +377,14 @@ export const NowPlayingView: React.FC = () => {
                     setStageMode('artwork');
                     setCinemaWide(false);
                   }}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-[13px] font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full font-label text-[12px] sm:text-[13px] font-semibold transition-colors whitespace-nowrap ${
                     stageMode === 'artwork'
                       ? 'bg-brand-primary text-on-brand-primary'
                       : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
-                  <MaterialIcon name="album" className="text-[17px]" />
-                  <span>Visualizer</span>
+                  <MaterialIcon name="album" className="text-[16px]" />
+                  <span>Cover</span>
                 </button>
               </div>
             )}
@@ -392,7 +393,7 @@ export const NowPlayingView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCinemaWide((w) => !w)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border font-label text-[12px] font-semibold transition-colors ${
+                className={`hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border font-label text-[12px] font-semibold transition-colors whitespace-nowrap ${
                   cinemaWide
                     ? 'bg-brand-primary/15 border-brand-primary/50 text-brand-primary'
                     : 'bg-elevated/80 border-white/10 text-text-secondary hover:text-text-primary'
@@ -409,7 +410,7 @@ export const NowPlayingView: React.FC = () => {
             <button
               type="button"
               onClick={toggleAmbilight}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border font-label text-[12px] font-semibold transition-colors ${
+              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-label text-[12px] font-semibold transition-colors whitespace-nowrap ${
                 ambilightEnabled
                   ? 'bg-brand-primary/15 border-brand-primary/45 text-brand-primary'
                   : 'bg-elevated/80 border-white/10 text-text-secondary hover:text-text-primary'
@@ -422,14 +423,14 @@ export const NowPlayingView: React.FC = () => {
             <button
               type="button"
               onClick={() => setTeleprompterOpen((t) => !t)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border font-label text-[12px] font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-label text-[12px] font-semibold transition-colors whitespace-nowrap ${
                 teleprompterOpen
                   ? 'bg-brand-primary/15 border-brand-primary/45 text-brand-primary'
                   : 'bg-elevated/80 border-white/10 text-text-secondary hover:text-text-primary'
               }`}
             >
               <MaterialIcon name="lyrics" className="text-[15px]" />
-              <span>Teleprompter</span>
+              <span>Lyrics</span>
             </button>
           </div>
         </div>
@@ -579,13 +580,50 @@ export const NowPlayingView: React.FC = () => {
             </button>
           </div>
 
+          {/* Mobile Quick Studio Bar (keeps phone view uncluttered; full panel always visible on lg+) */}
+          <div className="flex lg:hidden items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setStudioToolsOpen((v) => !v)}
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border font-label text-[12px] font-semibold min-h-[42px] transition-colors whitespace-nowrap ${
+                studioToolsOpen
+                  ? 'bg-brand-primary/15 border-brand-primary/50 text-brand-primary'
+                  : 'bg-surface/80 border-white/10 text-text-primary'
+              }`}
+            >
+              <MaterialIcon name="tune" className="text-[17px]" />
+              <span>{studioToolsOpen ? 'Hide Studio Tools' : 'Loop · Speed · Rate'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCarModeOpen(true)}
+              aria-label="Car Mode"
+              className="px-3.5 py-2.5 rounded-xl bg-surface/80 border border-white/10 text-text-primary font-label text-[12px] font-semibold min-h-[42px] inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <MaterialIcon name="directions_car" className="text-[17px] text-brand-primary" />
+              <span>Car</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setScreensaverActive(true)}
+              aria-label="Cinema Screensaver"
+              className="w-[42px] h-[42px] rounded-xl bg-surface/80 border border-white/10 text-text-secondary flex items-center justify-center shrink-0"
+            >
+              <MaterialIcon name="tv" className="text-[18px]" />
+            </button>
+          </div>
+
           {/* Power Playback Bar: Skip-to-Hook (#11), A-B Loop (#8), Speed Presets (#9) */}
-          <div className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-3.5 flex flex-col gap-3">
+          <div
+            className={`${
+              studioToolsOpen ? 'flex' : 'hidden lg:flex'
+            } rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 p-3.5 flex-col gap-3`}
+          >
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={skipToHook}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-primary/15 border border-brand-primary/40 text-brand-primary hover:bg-brand-primary hover:text-on-brand-primary font-label text-[12px] font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-primary/15 border border-brand-primary/40 text-brand-primary hover:bg-brand-primary hover:text-on-brand-primary font-label text-[12px] font-semibold transition-colors whitespace-nowrap"
               >
                 <MaterialIcon name="bolt" className="text-[15px]" />
                 <span>
@@ -599,7 +637,7 @@ export const NowPlayingView: React.FC = () => {
               <button
                 type="button"
                 onClick={setLoopPointA}
-                className={`px-3 py-1.5 rounded-full border font-label text-[12px] font-semibold transition-colors ${
+                className={`px-3 py-1.5 rounded-full border font-label text-[12px] font-semibold transition-colors whitespace-nowrap ${
                   abLoop.startSec !== null
                     ? 'bg-warning/20 border-warning/60 text-warning'
                     : 'bg-elevated border-white/10 text-text-secondary hover:text-text-primary'
@@ -610,7 +648,7 @@ export const NowPlayingView: React.FC = () => {
               <button
                 type="button"
                 onClick={setLoopPointB}
-                className={`px-3 py-1.5 rounded-full border font-label text-[12px] font-semibold transition-colors ${
+                className={`px-3 py-1.5 rounded-full border font-label text-[12px] font-semibold transition-colors whitespace-nowrap ${
                   abLoop.endSec !== null
                     ? 'bg-warning/20 border-warning/60 text-warning'
                     : 'bg-elevated border-white/10 text-text-secondary hover:text-text-primary'
@@ -622,7 +660,7 @@ export const NowPlayingView: React.FC = () => {
                 <button
                   type="button"
                   onClick={clearAbLoop}
-                  className="px-2.5 py-1.5 rounded-full bg-elevated border border-white/10 text-text-secondary hover:text-error font-label text-[12px] font-semibold"
+                  className="px-2.5 py-1.5 rounded-full bg-elevated border border-white/10 text-text-secondary hover:text-error font-label text-[12px] font-semibold whitespace-nowrap"
                 >
                   Clear Loop
                 </button>
@@ -636,7 +674,7 @@ export const NowPlayingView: React.FC = () => {
                   key={preset.val}
                   type="button"
                   onClick={() => setPlaybackSpeed(preset.val)}
-                  className={`px-2.5 py-1 rounded-full font-caption text-[11px] font-semibold transition-colors ${
+                  className={`px-2.5 py-1 rounded-full font-caption text-[11px] font-semibold transition-colors whitespace-nowrap ${
                     playbackSpeed === preset.val
                       ? 'bg-brand-primary text-on-brand-primary'
                       : 'bg-elevated/80 text-text-secondary hover:text-text-primary'
@@ -677,7 +715,7 @@ export const NowPlayingView: React.FC = () => {
                       key={tag}
                       type="button"
                       onClick={() => toggleTrackTag(currentTrack.id, tag)}
-                      className={`px-2 py-0.5 rounded-full font-caption text-[11px] font-medium transition-colors ${
+                      className={`px-2 py-0.5 rounded-full font-caption text-[11px] font-medium transition-colors whitespace-nowrap ${
                         has
                           ? 'bg-brand-primary/20 text-brand-primary border border-brand-primary/40'
                           : 'bg-elevated text-text-secondary hover:text-text-primary border border-white/5'
@@ -756,20 +794,20 @@ export const NowPlayingView: React.FC = () => {
       </main>
 
       {/* Bottom Utility Bar */}
-      <footer className="relative z-10 max-w-[1280px] w-full mx-auto flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/10">
+      <footer className="relative z-10 max-w-[1280px] w-full mx-auto flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10">
         <button
           type="button"
           onClick={() => setDeviceModalOpen(true)}
-          className="flex items-center gap-2 text-success hover:brightness-110 transition min-w-0 max-w-full"
+          className="flex items-center gap-2 text-success hover:brightness-110 transition min-w-0 max-w-[190px] sm:max-w-[260px]"
         >
-          <MaterialIcon name={activeDevice.icon} className="text-[20px] shrink-0" />
-          <span className="font-caption text-[13px] font-medium truncate max-w-[240px]">
-            {activeDevice.name} · {activeDevice.protocol}
+          <MaterialIcon name={activeDevice.icon} className="text-[19px] shrink-0" />
+          <span className="font-caption text-[12px] sm:text-[13px] font-medium truncate">
+            {activeDevice.name}
           </span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-2 w-32">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+          <div className="hidden sm:flex items-center gap-2 w-32">
             <button
               type="button"
               onClick={() => setVolume(volume > 0 ? 0 : 0.8)}

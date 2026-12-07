@@ -289,7 +289,7 @@ export const HomeView: React.FC = () => {
         onMouseLeave={() => setHeroPaused(false)}
         onFocus={() => setHeroPaused(true)}
         onBlur={() => setHeroPaused(false)}
-        className="relative rounded-2xl overflow-hidden border border-white/10 bg-surface min-h-[260px] lg:min-h-[360px] flex flex-col justify-end p-5 lg:p-8"
+        className="relative rounded-2xl overflow-hidden border border-white/10 bg-surface min-h-[200px] sm:min-h-[260px] lg:min-h-[360px] flex flex-col justify-end p-4 sm:p-5 lg:p-8"
       >
         <ArtworkImg
           src={heroTrack.coverUrl || IMAGES.heroFeatured}

@@ -67,7 +67,7 @@ const LokaShell: React.FC = () => {
   };
 
   return (
-    <div className="bg-canvas text-text-primary font-body min-h-screen relative overflow-x-hidden">
+    <div className="bg-canvas text-text-primary font-body min-h-[100dvh] relative overflow-x-hidden">
       <YouTubeAudioBridge />
       <GymLockOverlay />
       <CarModeOverlay />
@@ -86,9 +86,9 @@ const LokaShell: React.FC = () => {
       ) : (
         <>
           <MobileHeader />
-          <div className="relative z-10 flex min-h-screen w-full">
+          <div className="relative z-10 flex min-h-[100dvh] w-full">
             <Sidebar />
-            <main className="flex-1 min-w-0 px-4 lg:px-8 py-6 pb-40 lg:pb-32 max-w-[1280px] mx-auto">
+            <main className="flex-1 min-w-0 px-3.5 sm:px-5 lg:px-8 pt-3.5 pb-32 lg:py-6 lg:pb-32 max-w-[1280px] mx-auto">
               {renderView()}
             </main>
             {route.name === 'home' && <RightNowPlayingPanel />}
@@ -103,7 +103,7 @@ const LokaShell: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-5 right-5 z-50 max-w-[calc(100vw-2.5rem)] truncate px-4 py-2.5 rounded-full bg-elevated/95 backdrop-blur-xl border border-brand-primary/40 text-text-primary font-label text-[13px] font-semibold shadow-2xl"
+          className="fixed top-[max(1rem,env(safe-area-inset-top))] right-4 z-[120] max-w-[calc(100vw-2rem)] truncate px-4 py-2.5 rounded-full bg-elevated/95 backdrop-blur-xl border border-brand-primary/40 text-text-primary font-label text-[13px] font-semibold shadow-2xl"
         >
           {toastMessage}
         </div>
