@@ -30,13 +30,6 @@
   --font-label: "Inter", sans-serif;
   --font-caption: "Inter", sans-serif;
 
-  --spacing-xs: 4px;
-  --spacing-sm: 8px;
-  --spacing-md: 16px;
-  --spacing-lg: 24px;
-  --spacing-xl: 32px;
-  --spacing-2xl: 48px;
-
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -126,4 +119,17 @@ input[type="range"].loka-range:focus {
 .animate-eq-3 {
   animation: eq-bar 0.9s ease-in-out infinite 0.3s;
   transform-origin: bottom;
+}
+
+@keyframes loka-vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-vinyl-spin {
+  animation: loka-vinyl-spin 14s linear infinite;
 }

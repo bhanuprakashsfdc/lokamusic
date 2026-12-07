@@ -1,8 +1,16 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useLoka } from '../context/LokaContext';
-import { ARTISTS, IMAGES, INDIAN_REGIONS, TRACKS } from '../data/catalog';
+import { ARTISTS, formatTime, IMAGES, INDIAN_REGIONS, TRACKS } from '../data/catalog';
+import { Track } from '../types/music';
 import { ArtworkImg } from '../components/ArtworkImg';
 import { MaterialIcon } from '../components/MaterialIcon';
+
+const VIBE_RADIOS = [
+  { id: 'Focus', icon: 'psychology', label: 'Focus Radio' },
+  { id: 'Late Night', icon: 'nights_stay', label: 'Late Night' },
+  { id: 'Workout', icon: 'fitness_center', label: 'Workout Pump' },
+  { id: 'Chill', icon: 'spa', label: 'Chill Mix' },
+];
 
 export const HomeView: React.FC = () => {
   const {
@@ -11,10 +19,21 @@ export const HomeView: React.FC = () => {
     goForward,
     canGoBack,
     canGoForward,
+    currentTrack,
+    isPlaying,
+    togglePlayPause,
     playTrack,
     playList,
+    playVibeRadio,
+    playSurpriseMe,
+    resumeSession,
+    resumeLastSession,
+    dismissResumeSession,
+    likedTrackIds,
+    toggleLikeTrack,
     audioQuality,
     hasSheetData,
+    allTracks,
     youtubeTracks,
     catalogTracks,
     catalogArtists,
@@ -26,6 +45,8 @@ export const HomeView: React.FC = () => {
   } = useLoka();
 
   const [selectedMood, setSelectedMood] = useState<string>(catalogMoods[0] ?? 'Chill');
+  const [heroIndex, setHeroIndex] = useState<number>(0);
+  const [heroPaused, setHeroPaused] = useState<boolean>(false);
   const defaultArjun = ARTISTS.find((a) => a.id === 'arjun-verma') ?? ARTISTS[0];
 
   const recentSheetTracks = useMemo(() => {
@@ -49,6 +70,56 @@ export const HomeView: React.FC = () => {
     if (!hasSheetData) return [];
     return playlists.slice(0, 3);
   }, [hasSheetData, playlists]);
+
+  const resumeTrack = useMemo(
+    () => (resumeSession ? allTracks.find((t) => t.id === resumeSession.trackId) ?? null : null),
+    [allTracks, resumeSession]
+  );
+
+  // Build Smart Auto-Mixes with 2x2 dynamic artwork collages per Sheet Tab / Artist / Mood (#3)
+  const smartAutoMixes = useMemo(() => {
+    const mixes: Array<{
+      id: string;
+      title: string;
+      subtitle: string;
+      trackIds: string[];
+      covers: string[];
+    }> = [];
+
+    if (hasSheetData) {
+      const tabPlaylists = playlists.filter((p) => p.id.startsWith('sheet-tab-')).slice(0, 4);
+      for (const pl of tabPlaylists) {
+        const plTracks = pl.trackIds
+          .map((id) => youtubeTracks.find((t) => t.id === id))
+          .filter((t): t is Track => Boolean(t));
+        const covers = plTracks.slice(0, 4).map((t) => t.coverUrl).filter(Boolean);
+        while (covers.length > 0 && covers.length < 4) covers.push(covers[0]);
+        mixes.push({
+          id: pl.id,
+          title: `Daily Mix · ${pl.title}`,
+          subtitle: `${plTracks.length} songs · Auto-curated from sheet tab`,
+          trackIds: pl.trackIds,
+          covers: covers.length > 0 ? covers : [pl.coverUrl],
+        });
+      }
+    } else {
+      for (const pl of playlists.slice(0, 4)) {
+        const plTracks = pl.trackIds
+          .map((id) => allTracks.find((t) => t.id === id))
+          .filter((t): t is Track => Boolean(t));
+        const covers = plTracks.slice(0, 4).map((t) => t.coverUrl).filter(Boolean);
+        while (covers.length > 0 && covers.length < 4) covers.push(covers[0]);
+        mixes.push({
+          id: pl.id,
+          title: pl.title,
+          subtitle: pl.subtitle,
+          trackIds: pl.trackIds,
+          covers: covers.length > 0 ? covers : [pl.coverUrl],
+        });
+      }
+    }
+    return mixes;
+  }, [allTracks, hasSheetData, playlists, youtubeTracks]);
 
   const topSheetArtist = hasSheetData ? catalogArtists[0] ?? null : null;
 
@@ -78,7 +149,94 @@ export const HomeView: React.FC = () => {
     return combined.slice(0, 6);
   }, [catalogGenres, hasSheetData, playlists]);
 
-  const heroTrack = catalogTracks[0] ?? TRACKS[0];
+  // Dynamically build up to 5 diverse hero spotlight slides from live playback & active catalog
+  const heroSlides = useMemo<Track[]>(() => {
+    const pool = catalogTracks.length > 0 ? catalogTracks : TRACKS;
+    const picked: Track[] = [];
+    const seenIds = new Set<string>();
+    const seenTabs = new Set<string>();
+    const seenArtists = new Set<string>();
+
+    const addTrack = (t: Track) => {
+      if (seenIds.has(t.id)) return;
+      picked.push(t);
+      seenIds.add(t.id);
+      if (t.sheetTab) seenTabs.add(t.sheetTab.toLowerCase());
+      seenArtists.add(t.artistName.toLowerCase());
+    };
+
+    // Prioritize the active track first if it belongs to the active catalog or is currently playing
+    if (isPlaying || pool.some((t) => t.id === currentTrack.id)) {
+      addTrack(currentTrack);
+    }
+
+    // Next, spotlight one track from each distinct Google Sheet tab for variety
+    for (const t of pool) {
+      if (picked.length >= 5) break;
+      if (t.sheetTab && !seenTabs.has(t.sheetTab.toLowerCase())) {
+        addTrack(t);
+      }
+    }
+
+    // Next, spotlight distinct artists
+    for (const t of pool) {
+      if (picked.length >= 5) break;
+      if (!seenArtists.has(t.artistName.toLowerCase())) {
+        addTrack(t);
+      }
+    }
+
+    // Fill remaining slots up to 5
+    for (const t of pool) {
+      if (picked.length >= 5) break;
+      addTrack(t);
+    }
+
+    return picked.length > 0 ? picked : [TRACKS[0]];
+  }, [catalogTracks, currentTrack, isPlaying]);
+
+  // Snap hero to the newly selected track whenever playback switches songs
+  useEffect(() => {
+    setHeroIndex(0);
+  }, [currentTrack.id, hasSheetData]);
+
+  // Gently auto-rotate featured hero slides unless hovered/focused
+  useEffect(() => {
+    if (heroSlides.length <= 1 || heroPaused) return;
+    const timer = window.setInterval(() => {
+      setHeroIndex((prev) => (prev + 1) % heroSlides.length);
+    }, 7000);
+    return () => window.clearInterval(timer);
+  }, [heroPaused, heroSlides.length]);
+
+  const safeHeroIdx = heroIndex % heroSlides.length;
+  const heroTrack = heroSlides[safeHeroIdx] ?? TRACKS[0];
+  const isHeroCurrent = currentTrack.id === heroTrack.id;
+  const isHeroPlaying = isHeroCurrent && isPlaying;
+  const isHeroLiked = likedTrackIds.includes(heroTrack.id);
+
+  const handleHeroPlayClick = () => {
+    if (isHeroCurrent) {
+      togglePlayPause();
+    } else {
+      playTrack(
+        heroTrack.id,
+        catalogTracks.map((t) => t.id)
+      );
+    }
+  };
+
+  const handleHeroWatchClick = () => {
+    if (!isHeroCurrent) {
+      playTrack(
+        heroTrack.id,
+        catalogTracks.map((t) => t.id)
+      );
+    } else if (!isPlaying) {
+      togglePlayPause();
+    }
+    navigate('now-playing');
+  };
 
   return (
     <div className="flex flex-col gap-6 lg:gap-8">
@@ -125,64 +283,311 @@ export const HomeView: React.FC = () => {
         </div>
       </header>
 
-      {/* Editorial Hero Banner */}
-      <section className="relative rounded-2xl overflow-hidden border border-white/10 bg-surface min-h-[240px] lg:min-h-[340px] flex items-end p-5 lg:p-8">
+      {/* Dynamic Spotlight Hero Banner */}
+      <section
+        onMouseEnter={() => setHeroPaused(true)}
+        onMouseLeave={() => setHeroPaused(false)}
+        onFocus={() => setHeroPaused(true)}
+        onBlur={() => setHeroPaused(false)}
+        className="relative rounded-2xl overflow-hidden border border-white/10 bg-surface min-h-[200px] sm:min-h-[260px] lg:min-h-[360px] flex flex-col justify-end p-4 sm:p-5 lg:p-8"
+      >
         <ArtworkImg
-          src={hasSheetData && heroTrack.coverUrl ? heroTrack.coverUrl : IMAGES.heroFeatured}
-          alt={hasSheetData ? heroTrack.title : 'LOKA Featured Studio Session'}
-          className="absolute inset-0 w-full h-full object-cover"
+          src={heroTrack.coverUrl || IMAGES.heroFeatured}
+          alt={heroTrack.title}
+          className="absolute inset-0 w-full h-full object-cover scale-105 transition-opacity duration-500"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/85 to-canvas/20" />
-        <div className="relative z-10 w-full min-w-0 max-w-2xl flex flex-col gap-3 lg:gap-4">
-          <span className="font-caption text-[12px] lg:text-[13px] font-medium text-brand-primary uppercase tracking-wider">
-            {hasSheetData
-              ? `Personal Google Sheet · ${youtubeTracks.length} Songs${
-                  sheetTabs.length > 1 ? ` · ${sheetTabs.length} Sheets` : ''
-                }`
-              : 'Featured Editorial · Spatial Audio'}
-          </span>
-          <h1 className="font-display text-[32px] leading-[34px] tracking-[-0.96px] md:text-[56px] md:leading-[60px] md:tracking-[-2px] font-extrabold text-text-primary uppercase text-balance">
-            YOUR WORLD. YOUR RHYTHM.
-          </h1>
-          <p className="hidden sm:block font-body text-[16px] leading-[24px] text-text-secondary max-w-xl">
-            {hasSheetData
-              ? `Streaming your synced YouTube library across ${catalogArtists.length} artist${
-                  catalogArtists.length === 1 ? '' : 's'
-                } and ${catalogGenres.length} genre${catalogGenres.length === 1 ? '' : 's'}.`
-              : "Discover music that moves with you. From timeless classics to tomorrow's hits across global and Indian soundscapes."}
-          </p>
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() =>
-                playTrack(
-                  heroTrack.id,
-                  catalogTracks.map((t) => t.id)
-                )
-              }
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-brand-primary hover:bg-brand-hover text-on-brand-primary font-label text-[14px] font-semibold transition-colors duration-180 min-h-[44px] whitespace-nowrap"
+        <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/85 to-canvas/25" />
+        <div className="absolute inset-0 bg-gradient-to-t from-canvas/90 via-transparent to-canvas/25" />
+
+        <div className="relative z-10 w-full flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+          <div className="w-full min-w-0 max-w-2xl flex flex-col gap-2.5 lg:gap-3.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 font-caption text-[12px] lg:text-[13px] font-semibold text-brand-primary uppercase tracking-wider truncate max-w-full">
+                <MaterialIcon
+                  name={isHeroPlaying ? 'graphic_eq' : 'auto_awesome'}
+                  className="text-[16px] shrink-0"
+                />
+                <span className="truncate">
+                  {isHeroPlaying
+                    ? `Now Playing${heroTrack.sheetTab ? ` · ${heroTrack.sheetTab}` : ''}`
+                    : hasSheetData
+                    ? `${heroTrack.sheetTab || 'Featured Spotlight'} · ${youtubeTracks.length} Songs${
+                        sheetTabs.length > 1 ? ` · ${sheetTabs.length} Sheets` : ''
+                      }`
+                    : `Featured Spotlight · ${heroTrack.genre}`}
+                </span>
+              </span>
+            </div>
+
+            <h1
+              title={heroTrack.title}
+              className="font-display text-[26px] leading-[32px] sm:text-[38px] sm:leading-[44px] lg:text-[48px] lg:leading-[54px] tracking-[-0.03em] font-extrabold text-text-primary line-clamp-2 break-words"
             >
-              <MaterialIcon name="play_arrow" filled className="text-[20px]" />
-              <span>Play Now</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('explore')}
-              className="hidden sm:inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-elevated/70 backdrop-blur-xl border border-white/10 hover:bg-elevated text-text-primary font-label text-[14px] font-semibold transition-colors duration-180 min-h-[44px] whitespace-nowrap"
-            >
-              <span>Explore</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('youtube-library')}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-surface/80 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 text-text-primary font-label text-[14px] font-semibold transition-colors duration-180 min-h-[44px] whitespace-nowrap"
-            >
-              <MaterialIcon name="smart_display" className="text-[18px] text-brand-primary" />
-              <span>YouTube Sheet{youtubeTracks.length > 0 ? ` (${youtubeTracks.length})` : ''}</span>
-            </button>
+              {heroTrack.title}
+            </h1>
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] sm:text-[15px] text-text-secondary min-w-0">
+              <button
+                type="button"
+                onClick={() => navigate('artist', { id: heroTrack.artistId })}
+                title={heroTrack.artistName}
+                className="font-semibold text-text-primary hover:text-brand-primary transition-colors truncate max-w-[260px]"
+              >
+                {heroTrack.artistName}
+              </button>
+              <span aria-hidden="true">·</span>
+              <span className="truncate max-w-[220px]">
+                {heroTrack.sheetTab || heroTrack.albumTitle}
+              </span>
+              {heroTrack.moods[0] && (
+                <>
+                  <span aria-hidden="true" className="hidden sm:inline">
+                    ·
+                  </span>
+                  <span className="hidden sm:inline truncate max-w-[180px]">
+                    {heroTrack.moods.slice(0, 2).join(' / ')}
+                  </span>
+                </>
+              )}
+            </div>
+
+            {heroTrack.notes && (
+              <p className="hidden sm:block font-body text-[14px] leading-[22px] text-text-secondary/90 max-w-xl line-clamp-2 break-words">
+                {heroTrack.notes}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1.5">
+              <button
+                type="button"
+                onClick={handleHeroPlayClick}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-brand-primary hover:bg-brand-hover text-on-brand-primary font-label text-[14px] font-semibold transition-colors duration-180 min-h-[44px] whitespace-nowrap"
+              >
+                <MaterialIcon
+                  name={isHeroPlaying ? 'pause' : 'play_arrow'}
+                  filled
+                  className="text-[20px]"
+                />
+                <span>{isHeroPlaying ? 'Pause' : 'Play Now'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleHeroWatchClick}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-elevated/80 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 text-text-primary font-label text-[14px] font-semibold transition-colors duration-180 min-h-[44px] whitespace-nowrap"
+              >
+                <MaterialIcon
+                  name={heroTrack.youtubeVideoId ? 'smart_display' : 'fullscreen'}
+                  className="text-[18px] text-brand-primary"
+                />
+                <span>{heroTrack.youtubeVideoId ? 'Watch Video' : 'Open Player'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('youtube-library')}
+                className="hidden sm:inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-surface/80 backdrop-blur-xl border border-white/10 hover:border-brand-primary/50 text-text-primary font-label text-[14px] font-semibold transition-colors duration-180 min-h-[44px] whitespace-nowrap"
+              >
+                <MaterialIcon name="table_view" className="text-[18px] text-text-secondary" />
+                <span>YouTube Sheet{youtubeTracks.length > 0 ? ` (${youtubeTracks.length})` : ''}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => toggleLikeTrack(heroTrack.id)}
+                aria-label={isHeroLiked ? `Unlike ${heroTrack.title}` : `Like ${heroTrack.title}`}
+                className={`w-11 h-11 rounded-full bg-surface/80 backdrop-blur-xl border border-white/10 flex items-center justify-center transition-colors shrink-0 ${
+                  isHeroLiked
+                    ? 'text-brand-primary border-brand-primary/40'
+                    : 'text-text-secondary hover:text-text-primary'
+                }`}
+              >
+                <MaterialIcon name="favorite" filled={isHeroLiked} className="text-[20px]" />
+              </button>
+            </div>
           </div>
+
+          {/* Interactive Slide Controls */}
+          {heroSlides.length > 1 && (
+            <div className="flex items-center justify-between lg:justify-end gap-3 shrink-0 pt-1">
+              <div className="flex items-center gap-1.5" role="tablist" aria-label="Featured tracks">
+                {heroSlides.map((slide, idx) => {
+                  const active = idx === safeHeroIdx;
+                  return (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      aria-label={`Spotlight ${idx + 1}: ${slide.title}`}
+                      onClick={() => setHeroIndex(idx)}
+                      className={`h-2 rounded-full transition-all duration-300 ${
+                        active
+                          ? 'w-7 bg-brand-primary'
+                          : 'w-2 bg-white/30 hover:bg-white/60'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setHeroIndex((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)
+                  }
+                  aria-label="Previous featured track"
+                  className="w-9 h-9 rounded-full bg-surface/75 backdrop-blur-xl border border-white/10 flex items-center justify-center text-text-primary hover:border-brand-primary/50 transition-colors"
+                >
+                  <MaterialIcon name="chevron_left" className="text-[20px]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHeroIndex((prev) => (prev + 1) % heroSlides.length)}
+                  aria-label="Next featured track"
+                  className="w-9 h-9 rounded-full bg-surface/75 backdrop-blur-xl border border-white/10 flex items-center justify-center text-text-primary hover:border-brand-primary/50 transition-colors"
+                >
+                  <MaterialIcon name="chevron_right" className="text-[20px]" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </section>
+
+      {/* Resume Last Listening Session Banner (#20) */}
+      {resumeTrack && resumeSession && (
+        <section className="rounded-2xl bg-elevated/75 backdrop-blur-xl border border-brand-primary/35 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <ArtworkImg
+              src={resumeTrack.coverUrl}
+              alt={resumeTrack.title}
+              className="w-12 h-12 rounded-xl object-cover shrink-0 border border-white/10"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="font-caption text-[11px] font-semibold uppercase tracking-wider text-brand-primary">
+                Resume Where You Left Off · {formatTime(resumeSession.progressSec)}
+              </p>
+              <p className="font-title text-[15px] font-semibold text-text-primary truncate">
+                {resumeTrack.title} — {resumeTrack.artistName}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={resumeLastSession}
+              className="px-4 py-2 rounded-full bg-brand-primary hover:bg-brand-hover text-on-brand-primary font-label text-[13px] font-semibold inline-flex items-center gap-1.5"
+            >
+              <MaterialIcon name="play_arrow" filled className="text-[18px]" />
+              <span>Resume</span>
+            </button>
+            <button
+              type="button"
+              onClick={dismissResumeSession}
+              aria-label="Dismiss resume banner"
+              className="w-9 h-9 rounded-full bg-surface/80 text-text-secondary hover:text-text-primary flex items-center justify-center"
+            >
+              <MaterialIcon name="close" className="text-[18px]" />
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Vibe Radio Generator (#1) & Surprise Me Roulette (#2) */}
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-headline text-[18px] lg:text-[22px] font-bold tracking-tight text-text-primary">
+            Instant Vibe Radios
+          </h2>
+          <button
+            type="button"
+            onClick={playSurpriseMe}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-primary/15 border border-brand-primary/45 text-brand-primary hover:bg-brand-primary hover:text-on-brand-primary font-label text-[13px] font-semibold transition-colors min-h-[40px]"
+          >
+            <MaterialIcon name="casino" className="text-[18px]" />
+            <span>Surprise Me</span>
+          </button>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {VIBE_RADIOS.map((vibe) => (
+            <button
+              key={vibe.id}
+              type="button"
+              onClick={() => playVibeRadio(vibe.id)}
+              className="min-w-0 rounded-2xl bg-surface/80 hover:bg-elevated border border-white/10 hover:border-brand-primary/50 p-3.5 flex items-center gap-3 text-left transition-colors group"
+            >
+              <div className="w-10 h-10 rounded-xl bg-brand-primary/15 text-brand-primary group-hover:bg-brand-primary group-hover:text-on-brand-primary flex items-center justify-center shrink-0 transition-colors">
+                <MaterialIcon name={vibe.icon} className="text-[20px]" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-label text-[14px] font-semibold text-text-primary truncate">
+                  {vibe.label}
+                </p>
+                <p className="font-caption text-[11px] text-text-secondary truncate">
+                  Endless auto-queue
+                </p>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Smart Auto-Mixes with 2x2 Artwork Collages (#3) */}
+      {smartAutoMixes.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-headline text-[20px] lg:text-[26px] font-bold tracking-tight text-text-primary">
+              Smart Daily Auto-Mixes
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 items-stretch">
+            {smartAutoMixes.map((mix) => (
+              <div
+                key={mix.id}
+                className="min-w-0 overflow-hidden group rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 hover:border-brand-primary/50 p-3.5 flex flex-col gap-2.5 transition-colors"
+              >
+                <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-surface">
+                  <button
+                    type="button"
+                    onClick={() => navigate('playlist', { id: mix.id })}
+                    className="w-full h-full grid grid-cols-2 grid-rows-2 gap-0.5"
+                    aria-label={`Open ${mix.title}`}
+                  >
+                    {mix.covers.slice(0, 4).map((src, idx) => (
+                      <ArtworkImg
+                        key={`${mix.id}-c-${idx}`}
+                        src={src}
+                        alt={mix.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ))}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => playList(mix.trackIds, true)}
+                    aria-label={`Shuffle play ${mix.title}`}
+                    className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-brand-primary text-on-brand-primary flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                  >
+                    <MaterialIcon name="play_arrow" filled className="text-[22px]" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('playlist', { id: mix.id })}
+                  title={mix.title}
+                  className="font-title text-[15px] font-semibold text-text-primary hover:text-brand-primary truncate text-left w-full"
+                >
+                  {mix.title}
+                </button>
+                <p className="font-caption text-[12px] text-text-secondary truncate w-full">
+                  {mix.subtitle}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Recently Played */}
       <section className="flex flex-col gap-4">

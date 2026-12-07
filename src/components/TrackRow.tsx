@@ -28,13 +28,17 @@ export const TrackRow: React.FC<TrackRowProps> = ({
     playTrack,
     togglePlayPause,
     likedTrackIds,
+    trackRatings,
     toggleLikeTrack,
+    toggleHideTrack,
     addToQueue,
+    playNext,
     navigate,
   } = useLoka();
 
   const isActive = currentTrack.id === track.id;
   const isLiked = likedTrackIds.includes(track.id);
+  const rating = trackRatings[track.id] ?? 0;
 
   const handleRowClick = () => {
     if (isActive) {
@@ -126,12 +130,26 @@ export const TrackRow: React.FC<TrackRowProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+        {rating > 0 && (
+          <span className="hidden sm:inline-flex items-center gap-0.5 font-caption text-[11px] font-semibold text-warning">
+            {rating}★
+          </span>
+        )}
         {showPlays && (
           <span className="font-caption text-[13px] text-text-secondary tabular-nums hidden md:inline max-w-[140px] truncate">
             {track.plays}
           </span>
         )}
+        <button
+          type="button"
+          onClick={() => playNext(track.id)}
+          aria-label={`Play ${track.title} next`}
+          title="Play Next"
+          className="text-text-secondary hover:text-brand-primary p-1.5 rounded-full opacity-70 sm:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+        >
+          <MaterialIcon name="queue_play_next" className="text-[19px]" />
+        </button>
         <button
           type="button"
           onClick={() => addToQueue(track.id)}
@@ -140,6 +158,15 @@ export const TrackRow: React.FC<TrackRowProps> = ({
           className="text-text-secondary hover:text-text-primary p-1.5 rounded-full opacity-70 sm:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
         >
           <MaterialIcon name="playlist_add" className="text-[20px]" />
+        </button>
+        <button
+          type="button"
+          onClick={() => toggleHideTrack(track.id)}
+          aria-label={`Hide ${track.title} from recommendations`}
+          title="Not Interested (hide from shuffles)"
+          className="hidden sm:inline-flex text-text-secondary hover:text-error p-1.5 rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+        >
+          <MaterialIcon name="visibility_off" className="text-[18px]" />
         </button>
         <button
           type="button"

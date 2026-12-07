@@ -1,4 +1,5 @@
-import { Track } from '../types/music';
+import { LyricLine, Track } from '../types/music';
+import { parseTimestampToSeconds } from './clientFeatures';
 
 export const YOUTUBE_GENRES = [
   'Pop',
@@ -52,6 +53,16 @@ export function extractYouTubeVideoId(input: string): string | null {
 
 export function getYouTubeThumbnail(videoId: string): string {
   return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+}
+
+export function extractDirectAudioUrl(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+  if (/\.(mp3|m4a|aac|ogg|opus|wav|flac)(\?.*|#.*)?$/i.test(trimmed)) {
+    return trimmed;
+  }
+  return null;
 }
 
 export interface GoogleSheetDescriptor {
@@ -485,6 +496,35 @@ export interface ParsedLokaCsvResult {
   totalRowsScanned: number;
 }
 
+function parseLyricsText(rawLyrics: string | undefined, fallbackEn: string, fallbackHi: string): LyricLine[] {
+  const clean = rawLyrics?.trim();
+  if (!clean) {
+    return [{ time: 0, en: fallbackEn, hi: fallbackHi }];
+  }
+  const rawLines = clean
+    .split(/\r?\n|\s*\|\s*/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (rawLines.length === 0) {
+    return [{ time: 0, en: fallbackEn, hi: fallbackHi }];
+  }
+  return rawLines.map((line, idx) => {
+    const tsMatch = line.match(/^\[?(\d{1,2}:\d{2})\]?\s*(.+)$/);
+    if (tsMatch) {
+      return {
+        time: parseTimestampToSeconds(tsMatch[1]) ?? idx * 14,
+        en: tsMatch[2].trim(),
+        hi: '',
+      };
+    }
+    return {
+      time: idx * 14,
+      en: line,
+      hi: '',
+    };
+  });
+}
+
 export function buildYouTubeTrack(params: {
   title: string;
   artist: string;
@@ -492,6 +532,9 @@ export function buildYouTubeTrack(params: {
   mood?: string;
   youtubeUrl?: string;
   videoId?: string;
+  audioUrl?: string;
+  hookSec?: number;
+  lyricsText?: string;
   notes?: string;
   sheetTab?: string;
   idSeed?: string;
@@ -499,6 +542,11 @@ export function buildYouTubeTrack(params: {
   const extractedId =
     extractYouTubeVideoId(params.videoId || '') ||
     extractYouTubeVideoId(params.youtubeUrl || '') ||
+    undefined;
+
+  const directAudioUrl =
+    extractDirectAudioUrl(params.audioUrl || '') ||
+    extractDirectAudioUrl(params.youtubeUrl || '') ||
     undefined;
 
   const cleanTitle = params.title.trim() || 'Untitled Track';
@@ -532,15 +580,15 @@ export function buildYouTubeTrack(params: {
     genre: cleanGenre,
     synthScale: [220, 261.63, 329.63, 392, 440],
     synthTempoMs: 650,
-    lyrics: [
-      {
-        time: 0,
-        en: params.notes?.trim() || `${cleanTitle} — ${cleanArtist}`,
-        hi: params.sheetTab ? `Loaded from ${params.sheetTab}` : 'Personal YouTube Library track',
-      },
-    ],
+    lyrics: parseLyricsText(
+      params.lyricsText,
+      params.notes?.trim() || `${cleanTitle} — ${cleanArtist}`,
+      params.sheetTab ? `Loaded from ${params.sheetTab}` : 'Personal YouTube Library track'
+    ),
     youtubeUrl: ytUrl,
     youtubeVideoId: extractedId,
+    audioUrl: directAudioUrl,
+    hookSec: params.hookSec,
     notes: params.notes?.trim() || undefined,
     sheetTab: params.sheetTab?.trim() || undefined,
     source: 'youtube',
@@ -581,6 +629,22 @@ function matchHeaderColumn(cell: string): string | null {
   }
   if (c === 'favorite' || c === 'favourite' || c === 'liked' || c.includes('favorite')) {
     return 'favorite';
+  }
+  if (c === 'audio url' || c === 'mp3 url' || c === 'audio link' || c === 'audio') {
+    return 'audioUrl';
+  }
+  if (
+    c === 'chorus_time' ||
+    c === 'chorus' ||
+    c === 'hook' ||
+    c === 'hook_time' ||
+    c === 'chapter' ||
+    c === 'timestamp'
+  ) {
+    return 'hook';
+  }
+  if (c === 'lyrics' || c === 'lyric' || c.endsWith(' lyrics')) {
+    return 'lyrics';
   }
   if (c === 'notes' || c === 'note' || c.endsWith(' notes')) {
     return 'notes';
@@ -637,6 +701,9 @@ export function parseLokaRows(
       const videoId = colMap.videoId !== undefined ? (row[colMap.videoId] ?? '') : '';
       const playCell = colMap.play !== undefined ? (row[colMap.play] ?? '') : '';
       const favRaw = colMap.favorite !== undefined ? (row[colMap.favorite] ?? '') : '';
+      const audioUrlCell = colMap.audioUrl !== undefined ? (row[colMap.audioUrl] ?? '') : '';
+      const hookCell = colMap.hook !== undefined ? (row[colMap.hook] ?? '') : '';
+      const lyricsCell = colMap.lyrics !== undefined ? (row[colMap.lyrics] ?? '') : '';
       const notes = colMap.notes !== undefined ? (row[colMap.notes] ?? '') : '';
 
       // Also scan any cell in the row for a YouTube link if url & videoId are empty
@@ -646,8 +713,14 @@ export function parseLokaRows(
         if (foundCell) fallbackUrl = foundCell;
       }
 
+      const directAudio =
+        extractDirectAudioUrl(audioUrlCell) ||
+        extractDirectAudioUrl(fallbackUrl) ||
+        row.map((c) => extractDirectAudioUrl(c)).find(Boolean) ||
+        '';
+
       // Skip empty template rows (e.g., rows containing only FALSE or side genre breakdown)
-      if (!title && !extractYouTubeVideoId(fallbackUrl) && !extractYouTubeVideoId(videoId)) {
+      if (!title && !extractYouTubeVideoId(fallbackUrl) && !extractYouTubeVideoId(videoId) && !directAudio) {
         continue;
       }
 
@@ -658,9 +731,12 @@ export function parseLokaRows(
         mood,
         youtubeUrl: fallbackUrl,
         videoId,
+        audioUrl: directAudio || undefined,
+        hookSec: parseTimestampToSeconds(hookCell),
+        lyricsText: lyricsCell || undefined,
         notes,
         sheetTab,
-        idSeed: `${sheetTab || 'sheet'}-${r}-${title}-${videoId || fallbackUrl}`,
+        idSeed: `${sheetTab || 'sheet'}-${r}-${title}-${videoId || fallbackUrl || directAudio}`,
       });
 
       tracks.push(track);

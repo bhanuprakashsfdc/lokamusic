@@ -13,6 +13,8 @@ export const ArtistProfileView: React.FC = () => {
     catalogArtists,
     catalogAlbums,
     playList,
+    playTrack,
+    playArtistRadio,
     followedArtistIds,
     toggleFollowArtist,
   } = useLoka();
@@ -70,6 +72,33 @@ export const ArtistProfileView: React.FC = () => {
               <MaterialIcon name="play_arrow" filled className="text-[20px]" />
               <span>Play</span>
             </button>
+            <button
+              type="button"
+              onClick={() => playArtistRadio(artist.id)}
+              className="px-5 py-3 rounded-full bg-elevated/80 border border-brand-primary/40 hover:bg-brand-primary hover:text-on-brand-primary text-brand-primary font-label text-[14px] font-semibold min-h-[44px] inline-flex items-center gap-2 transition-colors"
+            >
+              <MaterialIcon name="radio" className="text-[19px]" />
+              <span>Artist Radio</span>
+            </button>
+            {popularTracks.some((t) => Boolean(t.youtubeVideoId)) && (
+              <button
+                type="button"
+                onClick={() => {
+                  const topVid = popularTracks.find((t) => Boolean(t.youtubeVideoId));
+                  if (topVid) {
+                    playTrack(
+                      topVid.id,
+                      popularTracks.map((t) => t.id)
+                    );
+                    navigate('now-playing');
+                  }
+                }}
+                className="px-5 py-3 rounded-full bg-elevated/70 border border-white/10 hover:border-brand-primary/50 text-text-primary font-label text-[14px] font-semibold min-h-[44px] inline-flex items-center gap-2 transition-colors"
+              >
+                <MaterialIcon name="smart_display" className="text-[19px] text-brand-primary" />
+                <span>Top Video</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => toggleFollowArtist(artist.id)}
