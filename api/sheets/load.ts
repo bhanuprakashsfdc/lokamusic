@@ -103,9 +103,12 @@ async function fetchGoogleText(
   const res = await fetch(url, {
     method: 'GET',
     redirect: 'follow',
+    cache: 'no-store',
     headers: {
       'User-Agent': 'Mozilla/5.0 (compatible; LokaMusicSheetReader/1.0)',
       Accept: 'text/csv,text/html,text/plain;q=0.9,*/*;q=0.8',
+      'Cache-Control': 'no-cache',
+      Pragma: 'no-cache',
     },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
@@ -205,16 +208,16 @@ async function fetchTabCsv(
   isSingleTab: boolean
 ): Promise<string> {
   if (sheet.kind === 'standard') {
-    const gvizUrl = `https://docs.google.com/spreadsheets/d/${sheet.id}/gviz/tq?tqx=out:csv&headers=0&gid=${tab.gid}`;
-    const gviz = await fetchGoogleText(gvizUrl);
-    if (!gviz.isPrivate && gviz.status === 200 && gviz.text.trim() && !looksLikeHtml(gviz.text)) {
-      return gviz.text;
-    }
-
     const exportUrl = `https://docs.google.com/spreadsheets/d/${sheet.id}/export?format=csv&gid=${tab.gid}`;
     const exp = await fetchGoogleText(exportUrl);
     if (!exp.isPrivate && exp.status === 200 && exp.text.trim() && !looksLikeHtml(exp.text)) {
       return exp.text;
+    }
+
+    const gvizUrl = `https://docs.google.com/spreadsheets/d/${sheet.id}/gviz/tq?tqx=out:csv&headers=0&gid=${tab.gid}`;
+    const gviz = await fetchGoogleText(gvizUrl);
+    if (!gviz.isPrivate && gviz.status === 200 && gviz.text.trim() && !looksLikeHtml(gviz.text)) {
+      return gviz.text;
     }
     return '';
   }
@@ -277,6 +280,7 @@ async function readBodyUrl(req: VercelReq): Promise<string> {
 }
 
 export default async function handler(req: VercelReq, res: VercelRes): Promise<void> {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
   const method = req.method ?? 'GET';
   if (method !== 'GET' && method !== 'POST') {
     res.setHeader('Allow', 'GET, POST');

@@ -131,12 +131,20 @@ export const YouTubeLibraryView: React.FC = () => {
     }
     const topGenreEntry = Object.entries(allGenreCounts).sort((a, b) => b[1] - a[1])[0];
 
+    const tabCounts: Record<string, number> = {};
+    for (const t of visibleSource) {
+      if (t.sheetTab) {
+        tabCounts[t.sheetTab] = (tabCounts[t.sheetTab] || 0) + 1;
+      }
+    }
+
     return {
       totalSongs: visibleSource.length,
       uniqueArtists,
       favorites,
       topGenre: topGenreEntry ? topGenreEntry[0] : '—',
       genreCounts,
+      tabCounts,
     };
   }, [hiddenTrackIds, likedTrackIds, youtubeTracks]);
 
@@ -535,6 +543,7 @@ export const YouTubeLibraryView: React.FC = () => {
                 {sheetTabs.map((tab) => {
                   const isMashupChecked = mashupTabs.includes(tab.name);
                   const isActiveTab = !mashupMode && selectedTab === tab.name;
+                  const liveCount = stats.tabCounts[tab.name] ?? tab.songCount;
                   return (
                     <button
                       key={tab.gid}
@@ -542,7 +551,7 @@ export const YouTubeLibraryView: React.FC = () => {
                       onClick={() =>
                         mashupMode ? toggleMashupTab(tab.name) : setSelectedTab(tab.name)
                       }
-                      title={`${tab.name} · ${tab.songCount}`}
+                      title={`${tab.name} · ${liveCount}`}
                       className={`max-w-[220px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-[12px] font-semibold transition-colors ${
                         mashupMode
                           ? isMashupChecked
@@ -560,7 +569,7 @@ export const YouTubeLibraryView: React.FC = () => {
                         />
                       )}
                       <span className="truncate">{tab.name}</span>
-                      <span className="shrink-0">· {tab.songCount}</span>
+                      <span className="shrink-0">· {liveCount}</span>
                     </button>
                   );
                 })}

@@ -310,35 +310,60 @@ interface ServerSheetsResponse {
 function parseServerTabsPayload(data: ServerSheetsResponse): MultiSheetLoadResult {
   const rawTabs = data.tabs ?? [];
   const tabSummaries: LoadedSheetTabSummary[] = [];
-  const byId = new Map<string, Track>();
+  const usedIds = new Set<string>();
+  const allTracks: Track[] = [];
   const favSet = new Set<string>();
   let anyHeaderFound = false;
 
   for (const tab of rawTabs) {
     const parsed = parseLokaCsv(tab.csv || '', { sheetTab: tab.name });
     if (parsed.headerFound) anyHeaderFound = true;
+    const rawFavSet = new Set(parsed.favoriteIds);
+    const tabSlug =
+      tab.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '') || tab.gid || 'sheet';
+
+    let tabKeptCount = 0;
+    const seenCountsInTab = new Map<string, number>();
+
+    for (const track of parsed.tracks) {
+      let finalId = track.id;
+      if (usedIds.has(finalId)) {
+        const nextOcc = (seenCountsInTab.get(track.id) ?? 0) + 1;
+        seenCountsInTab.set(track.id, nextOcc);
+        finalId = `${track.id}--${tabSlug}-${nextOcc}`;
+        let guard = nextOcc + 1;
+        while (usedIds.has(finalId)) {
+          finalId = `${track.id}--${tabSlug}-${guard++}`;
+        }
+      }
+
+      usedIds.add(finalId);
+      const finalTrack = finalId === track.id ? track : { ...track, id: finalId };
+      allTracks.push(finalTrack);
+      tabKeptCount += 1;
+
+      if (rawFavSet.has(track.id)) {
+        favSet.add(finalId);
+      }
+    }
+
     tabSummaries.push({
       gid: tab.gid,
       name: tab.name,
-      songCount: parsed.tracks.length,
+      songCount: tabKeptCount,
     });
-    for (const t of parsed.tracks) {
-      if (!byId.has(t.id)) {
-        byId.set(t.id, t);
-      }
-    }
-    for (const fid of parsed.favoriteIds) {
-      favSet.add(fid);
-    }
   }
 
   return {
     sheetUrl: data.sheetUrl,
     sheetTitle: data.sheetTitle || 'Google Sheet',
     tabs: tabSummaries,
-    tracks: Array.from(byId.values()),
+    tracks: allTracks,
     favoriteIds: Array.from(favSet),
-    headerFound: anyHeaderFound || byId.size > 0,
+    headerFound: anyHeaderFound || allTracks.length > 0,
   };
 }
 
@@ -349,7 +374,7 @@ function parseServerTabsPayload(data: ServerSheetsResponse): MultiSheetLoadResul
  */
 export async function fetchDefaultServerSheet(): Promise<MultiSheetLoadResult | null> {
   try {
-    const res = await fetch('/api/sheets/load', { method: 'GET' });
+    const res = await fetch('/api/sheets/load', { method: 'GET', cache: 'no-store' });
     if (!res.ok) return null;
     const data = (await res.json()) as ServerSheetsResponse;
     if (data.configured === false || !data.tabs || data.tabs.length === 0) {
@@ -378,6 +403,7 @@ export async function fetchAllTabsFromSheetLink(rawUrl: string): Promise<MultiSh
     try {
       const res = await fetch('/api/sheets/load', {
         method: 'POST',
+        cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: info.originalUrl }),
       });
@@ -553,10 +579,13 @@ export function buildYouTubeTrack(params: {
   const cleanArtist = params.artist.trim() || 'Unknown Artist';
   const cleanGenre = params.genre?.trim() || 'Indie / Alt';
   const cleanMood = params.mood?.trim() || 'Chill';
-  const slug = (extractedId || params.idSeed || `${cleanTitle}-${cleanArtist}-${Date.now()}`)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
+  // Preserve exact case for 11-char Base64url YouTube Video IDs so distinct videos never collide
+  const slug = extractedId
+    ? extractedId
+    : (params.idSeed || `${cleanTitle}-${cleanArtist}-${Date.now()}`)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
 
   const ytUrl =
     params.youtubeUrl?.trim() ||
