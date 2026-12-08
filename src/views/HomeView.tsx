@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLoka } from '../context/LokaContext';
 import { ARTISTS, formatTime, IMAGES, INDIAN_REGIONS, TRACKS } from '../data/catalog';
-import { Track } from '../types/music';
+import { CreditRole, Track } from '../types/music';
+import { prefetchPersonPortraits } from '../utils/personPortraits';
 import { ArtworkImg } from '../components/ArtworkImg';
 import { MaterialIcon } from '../components/MaterialIcon';
+import { PersonAvatar } from '../components/PersonAvatar';
 
 const VIBE_RADIOS = [
   { id: 'Focus', icon: 'psychology', label: 'Focus Radio' },
@@ -39,15 +41,30 @@ export const HomeView: React.FC = () => {
     catalogArtists,
     catalogGenres,
     catalogMoods,
+    creditsIndex,
     playlists,
     recentlyPlayedIds,
     sheetTabs,
   } = useLoka();
 
   const [selectedMood, setSelectedMood] = useState<string>(catalogMoods[0] ?? 'Chill');
+  const [spotlightRole, setSpotlightRole] = useState<CreditRole>('hero');
   const [heroIndex, setHeroIndex] = useState<number>(0);
   const [heroPaused, setHeroPaused] = useState<boolean>(false);
   const defaultArjun = ARTISTS.find((a) => a.id === 'arjun-verma') ?? ARTISTS[0];
+
+  const homeSpotlightPeople = useMemo(() => {
+    const list = creditsIndex.byRole[spotlightRole] ?? [];
+    if (list.length > 0) return list.slice(0, 10);
+    return (creditsIndex.byRole.singer ?? []).slice(0, 10);
+  }, [creditsIndex, spotlightRole]);
+
+  useEffect(() => {
+    if (homeSpotlightPeople.length === 0) return;
+    void prefetchPersonPortraits(
+      homeSpotlightPeople.map((p) => ({ name: p.name, role: p.role }))
+    );
+  }, [homeSpotlightPeople]);
 
   const recentSheetTracks = useMemo(() => {
     if (!hasSheetData) return [];
@@ -357,6 +374,28 @@ export const HomeView: React.FC = () => {
               </p>
             )}
 
+            {(heroTrack.heroes?.length ||
+              heroTrack.heroines?.length ||
+              heroTrack.musicDirectors?.length) && (
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] sm:text-[13px] text-text-secondary">
+                {heroTrack.heroes?.[0] && <span>Hero: {heroTrack.heroes[0]}</span>}
+                {heroTrack.heroines?.[0] && (
+                  <>
+                    {heroTrack.heroes?.[0] ? <span aria-hidden="true">·</span> : null}
+                    <span>Heroine: {heroTrack.heroines[0]}</span>
+                  </>
+                )}
+                {heroTrack.musicDirectors?.[0] && (
+                  <>
+                    {heroTrack.heroes?.[0] || heroTrack.heroines?.[0] ? (
+                      <span aria-hidden="true">·</span>
+                    ) : null}
+                    <span>Music: {heroTrack.musicDirectors[0]}</span>
+                  </>
+                )}
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1.5">
               <button
                 type="button"
@@ -532,6 +571,108 @@ export const HomeView: React.FC = () => {
           ))}
         </div>
       </section>
+
+      {/* Listen by Interest: Hero · Heroine · Music Director · Singer */}
+      {creditsIndex.hasAnyCredits && homeSpotlightPeople.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-headline text-[20px] lg:text-[26px] font-bold tracking-tight text-text-primary">
+                Listen by Interest
+              </h2>
+              <p className="font-caption text-[13px] text-text-secondary">
+                Pick a Hero, Heroine, Music Director, or Singer to play their collection
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('explore')}
+              className="font-label text-[13px] font-semibold text-brand-primary hover:underline whitespace-nowrap"
+            >
+              Explore All &amp; Mix Builder
+            </button>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Browse by star or music credit"
+            className="flex items-center gap-1 p-1 rounded-xl bg-surface/90 border border-white/10 w-fit max-w-full overflow-x-auto"
+          >
+            {(
+              [
+                { id: 'hero', label: 'Heroes' },
+                { id: 'heroine', label: 'Heroines' },
+                { id: 'director', label: 'Music Directors' },
+                { id: 'singer', label: 'Singers' },
+              ] as Array<{ id: CreditRole; label: string }>
+            )
+              .filter((r) => creditsIndex.byRole[r.id].length > 0)
+              .map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={spotlightRole === r.id}
+                  onClick={() => setSpotlightRole(r.id)}
+                  className={`px-3.5 py-2 rounded-lg font-label text-[13px] font-semibold min-h-[40px] transition-colors whitespace-nowrap shrink-0 ${
+                    spotlightRole === r.id
+                      ? 'bg-brand-primary text-on-brand-primary'
+                      : 'text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  {r.label}
+                </button>
+              ))}
+          </div>
+
+          <div className="flex gap-3.5 overflow-x-auto pb-2">
+            {homeSpotlightPeople.map((person) => (
+              <div
+                key={person.id}
+                className="group relative shrink-0 w-[148px] sm:w-[164px] rounded-2xl overflow-hidden bg-surface border border-white/10 hover:border-brand-primary/50 transition-colors"
+              >
+                <button
+                  type="button"
+                  onClick={() => navigate('spotlight', { id: person.id })}
+                  className="relative aspect-[4/5] w-full overflow-hidden text-left block"
+                >
+                  <PersonAvatar
+                    name={person.name}
+                    role={person.role}
+                    fallbackCoverUrl={person.fallbackCoverUrl}
+                    shape="square"
+                    className="w-full h-full transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-3 pr-11 flex flex-col gap-0.5">
+                    <h3
+                      title={person.name}
+                      className="font-title text-[14px] font-semibold text-white truncate"
+                    >
+                      {person.name}
+                    </h3>
+                    <p className="font-caption text-[11px] text-white/75 truncate tabular-nums">
+                      {person.songCount} songs
+                      {person.languages[0] ? ` · ${person.languages[0]}` : ''}
+                    </p>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playList(person.trackIds, false);
+                  }}
+                  aria-label={`Play ${person.name} songs`}
+                  className="absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-brand-primary hover:bg-brand-hover text-on-brand-primary flex items-center justify-center shadow-lg transition-transform active:scale-95"
+                >
+                  <MaterialIcon name="play_arrow" filled className="text-[19px]" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Smart Auto-Mixes with 2x2 Artwork Collages (#3) */}
       {smartAutoMixes.length > 0 && (

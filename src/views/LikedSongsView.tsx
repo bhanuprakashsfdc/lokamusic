@@ -1,18 +1,36 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useLoka } from '../context/LokaContext';
 import { USER_PROFILE } from '../data/catalog';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { TrackRow } from '../components/TrackRow';
+import { LazyLoadFooter, useLazyPagination } from '../components/LazyLoadFooter';
 
 export const LikedSongsView: React.FC = () => {
   const { allTracks, likedTrackIds, playList, navigate } = useLoka();
 
-  const likedTracks = likedTrackIds
-    .map((id) => allTracks.find((t) => t.id === id))
-    .filter((t): t is NonNullable<typeof t> => Boolean(t));
+  const trackById = useMemo(
+    () => new Map(allTracks.map((t) => [t.id, t])),
+    [allTracks]
+  );
 
-  const totalMin = Math.round(
-    likedTracks.reduce((acc, t) => acc + t.durationSec, 0) / 60
+  const likedTracks = useMemo(
+    () =>
+      likedTrackIds
+        .map((id) => trackById.get(id))
+        .filter((t): t is NonNullable<typeof t> => Boolean(t)),
+    [likedTrackIds, trackById]
+  );
+
+  const queueIds = useMemo(() => likedTracks.map((t) => t.id), [likedTracks]);
+
+  const pagination = useLazyPagination(likedTracks, {
+    initialSize: 25,
+    pageSize: 25,
+  });
+
+  const totalMin = useMemo(
+    () => Math.round(likedTracks.reduce((acc, t) => acc + t.durationSec, 0) / 60),
+    [likedTracks]
   );
 
   return (
@@ -28,13 +46,13 @@ export const LikedSongsView: React.FC = () => {
           <h1 className="font-display text-[32px] lg:text-[56px] leading-tight font-extrabold text-text-primary break-words">
             Liked Songs
           </h1>
-          <p className="font-body text-[15px] text-text-secondary break-words">
+          <p className="font-body text-[15px] text-text-secondary tabular-nums break-words">
             {USER_PROFILE.name} · {likedTracks.length} songs · {totalMin} min
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
               type="button"
-              onClick={() => playList(likedTracks.map((t) => t.id), false)}
+              onClick={() => playList(queueIds, false)}
               disabled={likedTracks.length === 0}
               className="px-6 py-3 rounded-full bg-brand-primary hover:bg-brand-hover text-on-brand-primary font-label text-[14px] font-semibold min-h-[44px] inline-flex items-center gap-2 disabled:opacity-40 transition-colors"
             >
@@ -43,7 +61,7 @@ export const LikedSongsView: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => playList(likedTracks.map((t) => t.id), true)}
+              onClick={() => playList(queueIds, true)}
               disabled={likedTracks.length === 0}
               className="px-6 py-3 rounded-full bg-elevated/70 border border-white/10 hover:bg-elevated text-text-primary font-label text-[14px] font-semibold min-h-[44px] inline-flex items-center gap-2 disabled:opacity-40 transition-colors"
             >
@@ -55,7 +73,7 @@ export const LikedSongsView: React.FC = () => {
       </header>
 
       {/* Track List */}
-      <section className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle overflow-hidden">
+      <section className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 overflow-hidden">
         {likedTracks.length === 0 ? (
           <div className="p-8 flex flex-col items-center gap-3 text-center">
             <MaterialIcon name="favorite_border" className="text-[36px] text-text-secondary" />
@@ -71,14 +89,27 @@ export const LikedSongsView: React.FC = () => {
             </button>
           </div>
         ) : (
-          likedTracks.map((track, idx) => (
-            <TrackRow
-              key={track.id}
-              track={track}
-              index={idx}
-              queueContext={likedTracks.map((t) => t.id)}
+          <>
+            <div className="divide-y divide-border-subtle">
+              {pagination.visibleItems.map((track, idx) => (
+                <TrackRow
+                  key={track.id}
+                  track={track}
+                  index={idx}
+                  queueContext={queueIds}
+                />
+              ))}
+            </div>
+            <LazyLoadFooter
+              visibleCount={pagination.visibleCount}
+              totalCount={pagination.totalCount}
+              hasMore={pagination.hasMore}
+              pageSize={pagination.pageSize}
+              itemLabel="liked songs"
+              onLoadMore={pagination.loadMore}
+              sentinelRef={pagination.sentinelRef}
             />
-          ))
+          </>
         )}
       </section>
     </div>

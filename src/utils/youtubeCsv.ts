@@ -551,9 +551,99 @@ function parseLyricsText(rawLyrics: string | undefined, fallbackEn: string, fall
   });
 }
 
+const INVALID_CREDIT_VALUES = new Set([
+  '-',
+  '—',
+  '–',
+  'n/a',
+  'na',
+  'none',
+  'nil',
+  'unknown',
+  'various',
+  'various artists',
+  'tbd',
+  'null',
+]);
+
+const BARE_LANGUAGE_NAMES = new Set([
+  'english',
+  'telugu',
+  'hindi',
+  'tamil',
+  'malayalam',
+  'kannada',
+  'punjabi',
+  'marathi',
+  'bengali',
+  'gujarati',
+  'urdu',
+]);
+
+const CANONICAL_CREDIT_ALIASES: Record<string, string> = {
+  'a.r. rahman': 'A. R. Rahman',
+  'ar rahman': 'A. R. Rahman',
+  'a r rahman': 'A. R. Rahman',
+  'k.j. yesudas': 'K. J. Yesudas',
+  'kj yesudas': 'K. J. Yesudas',
+  's.p. balasubrahmanyam': 'S. P. Balasubrahmanyam',
+  'sp balasubrahmanyam': 'S. P. Balasubrahmanyam',
+  'spb': 'S. P. Balasubrahmanyam',
+  'k.s. chithra': 'K. S. Chithra',
+  'ks chithra': 'K. S. Chithra',
+  'm.m. keeravaani': 'M. M. Keeravaani',
+  'mm keeravaani': 'M. M. Keeravaani',
+  'm. m. keeravani': 'M. M. Keeravaani',
+  's. thaman': 'Thaman S',
+  's thaman': 'Thaman S',
+  'thaman': 'Thaman S',
+  'dsp': 'Devi Sri Prasad',
+  'thalapathy vijay': 'Vijay',
+  'jr. ntr': 'N. T. Rama Rao Jr.',
+  'jr ntr': 'N. T. Rama Rao Jr.',
+  'ntr jr': 'N. T. Rama Rao Jr.',
+  'ntr': 'N. T. Rama Rao Jr.',
+  'allu arjun': 'Allu Arjun',
+  'samantha': 'Samantha Ruth Prabhu',
+};
+
+function parseCreditList(raw: string | undefined, rejectBareLanguages = false): string[] {
+  if (!raw) return [];
+  const cleanedRaw = raw.replace(/\b(?:feat\.?|ft\.?|featuring)\b/gi, ',');
+  const parts = cleanedRaw.split(/,|&|\/|\+|;/);
+  const result: string[] = [];
+  const seen = new Set<string>();
+
+  for (const part of parts) {
+    let val = part.replace(/\s+/g, ' ').trim();
+    if (!val || /^#(N\/A|VALUE!|REF!|NAME\?|ERROR!)/i.test(val)) continue;
+    const lower = val.toLowerCase();
+    if (INVALID_CREDIT_VALUES.has(lower)) continue;
+    if (rejectBareLanguages && BARE_LANGUAGE_NAMES.has(lower)) continue;
+
+    val = CANONICAL_CREDIT_ALIASES[lower] ?? val;
+    const dedupeKey = val.toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ');
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    result.push(val);
+  }
+
+  return result;
+}
+
+function cleanMovieName(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const val = raw.replace(/\s+/g, ' ').trim();
+  if (!val || /^#(N\/A|VALUE!|REF!|NAME\?|ERROR!)/i.test(val)) return undefined;
+  if (INVALID_CREDIT_VALUES.has(val.toLowerCase())) return undefined;
+  return val;
+}
+
 export function buildYouTubeTrack(params: {
   title: string;
   artist: string;
+  movie?: string;
+  language?: string;
   genre?: string;
   mood?: string;
   youtubeUrl?: string;
@@ -562,6 +652,10 @@ export function buildYouTubeTrack(params: {
   hookSec?: number;
   lyricsText?: string;
   notes?: string;
+  singers?: string[];
+  musicDirectors?: string[];
+  heroes?: string[];
+  heroines?: string[];
   sheetTab?: string;
   idSeed?: string;
 }): Track {
@@ -577,8 +671,10 @@ export function buildYouTubeTrack(params: {
 
   const cleanTitle = params.title.trim() || 'Untitled Track';
   const cleanArtist = params.artist.trim() || 'Unknown Artist';
+  const cleanMovie = cleanMovieName(params.movie);
   const cleanGenre = params.genre?.trim() || 'Indie / Alt';
   const cleanMood = params.mood?.trim() || 'Chill';
+  const cleanLang = params.language?.trim() || undefined;
   // Preserve exact case for 11-char Base64url YouTube Video IDs so distinct videos never collide
   const slug = extractedId
     ? extractedId
@@ -586,6 +682,13 @@ export function buildYouTubeTrack(params: {
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)/g, '');
+
+  const movieSlug = cleanMovie
+    ? cleanMovie
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '') || 'movie'
+    : null;
 
   const ytUrl =
     params.youtubeUrl?.trim() ||
@@ -596,8 +699,10 @@ export function buildYouTubeTrack(params: {
     title: cleanTitle,
     artistId: `yt-artist-${cleanArtist.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
     artistName: cleanArtist,
-    albumId: 'midnight-echoes-album',
-    albumTitle: params.sheetTab ? `Sheet: ${params.sheetTab}` : 'Personal YouTube Library',
+    albumId: movieSlug ? `sheet-album-movie-${movieSlug}` : 'midnight-echoes-album',
+    albumTitle:
+      cleanMovie ||
+      (params.sheetTab ? `Sheet: ${params.sheetTab}` : 'Personal YouTube Library'),
     durationSec: 210,
     coverUrl: extractedId ? getYouTubeThumbnail(extractedId) : '',
     plays: 'Personal Library',
@@ -605,8 +710,15 @@ export function buildYouTubeTrack(params: {
       .split(/[/,&]/)
       .map((m) => m.trim())
       .filter(Boolean),
-    region: cleanGenre,
+    region: cleanLang || cleanGenre,
     genre: cleanGenre,
+    movie: cleanMovie,
+    language: cleanLang,
+    singers: params.singers && params.singers.length > 0 ? params.singers : undefined,
+    musicDirectors:
+      params.musicDirectors && params.musicDirectors.length > 0 ? params.musicDirectors : undefined,
+    heroes: params.heroes && params.heroes.length > 0 ? params.heroes : undefined,
+    heroines: params.heroines && params.heroines.length > 0 ? params.heroines : undefined,
     synthScale: [220, 261.63, 329.63, 392, 440],
     synthTempoMs: 650,
     lyrics: parseLyricsText(
@@ -631,8 +743,47 @@ function matchHeaderColumn(cell: string): string | null {
   if (c === 'song title' || c === 'title' || c === 'song' || c === 'track' || c.endsWith('song title')) {
     return 'title';
   }
-  if (c === 'artist' || c === 'artist name' || c === 'singer' || c === 'channel' || c.endsWith(' artist')) {
+  if (
+    c === 'movie' ||
+    c === 'movie name' ||
+    c === 'movies' ||
+    c === 'film' ||
+    c === 'film name' ||
+    c === 'cinema' ||
+    c === 'album' ||
+    c === 'album name' ||
+    c === 'soundtrack' ||
+    c === 'ost' ||
+    c === 'movie / album' ||
+    c === 'movie/album' ||
+    c.endsWith(' movie') ||
+    c.endsWith(' movie name')
+  ) {
+    return 'movie';
+  }
+  if (c === 'singer' || c === 'singers' || c === 'vocalist' || c === 'playback singer') {
+    return 'singer';
+  }
+  if (c === 'artist' || c === 'artist name' || c === 'channel' || c.endsWith(' artist')) {
     return 'artist';
+  }
+  if (c === 'language' || c === 'lang') {
+    return 'language';
+  }
+  if (
+    c === 'music director' ||
+    c === 'music' ||
+    c === 'composer' ||
+    c === 'music composer' ||
+    c === 'director'
+  ) {
+    return 'musicDirector';
+  }
+  if (c === 'hero' || c === 'actor' || c === 'lead actor' || c === 'male lead') {
+    return 'hero';
+  }
+  if (c === 'heroine' || c === 'heroin' || c === 'actress' || c === 'lead actress' || c === 'female lead') {
+    return 'heroine';
   }
   if (c === 'genre' || c.endsWith(' genre')) {
     return 'genre';
@@ -723,7 +874,9 @@ export function parseLokaRows(
       const row = rows[r];
       const rawTitle = colMap.title !== undefined ? (row[colMap.title] ?? '') : '';
       const title = /^#(N\/A|VALUE!|REF!|NAME\?|ERROR!)/i.test(rawTitle) ? '' : rawTitle;
+      const movieCell = colMap.movie !== undefined ? (row[colMap.movie] ?? '') : '';
       const artist = colMap.artist !== undefined ? (row[colMap.artist] ?? '') : '';
+      const language = colMap.language !== undefined ? (row[colMap.language] ?? '') : '';
       const genre = colMap.genre !== undefined ? (row[colMap.genre] ?? '') : '';
       const mood = colMap.mood !== undefined ? (row[colMap.mood] ?? '') : '';
       const youtubeUrl = colMap.url !== undefined ? (row[colMap.url] ?? '') : '';
@@ -734,6 +887,11 @@ export function parseLokaRows(
       const hookCell = colMap.hook !== undefined ? (row[colMap.hook] ?? '') : '';
       const lyricsCell = colMap.lyrics !== undefined ? (row[colMap.lyrics] ?? '') : '';
       const notes = colMap.notes !== undefined ? (row[colMap.notes] ?? '') : '';
+      const singerCell = colMap.singer !== undefined ? (row[colMap.singer] ?? '') : '';
+      const directorCell =
+        colMap.musicDirector !== undefined ? (row[colMap.musicDirector] ?? '') : '';
+      const heroCell = colMap.hero !== undefined ? (row[colMap.hero] ?? '') : '';
+      const heroineCell = colMap.heroine !== undefined ? (row[colMap.heroine] ?? '') : '';
 
       // Also scan any cell in the row for a YouTube link if url & videoId are empty
       let fallbackUrl = youtubeUrl || playCell;
@@ -753,9 +911,16 @@ export function parseLokaRows(
         continue;
       }
 
+      const parsedSingers = parseCreditList(singerCell || artist, false);
+      const parsedDirectors = parseCreditList(directorCell, true);
+      const parsedHeroes = parseCreditList(heroCell, true);
+      const parsedHeroines = parseCreditList(heroineCell, true);
+
       const track = buildYouTubeTrack({
         title: title || `YouTube Track ${tracks.length + 1}`,
-        artist: artist || 'YouTube Artist',
+        artist: artist || singerCell || 'YouTube Artist',
+        movie: movieCell || undefined,
+        language,
         genre,
         mood,
         youtubeUrl: fallbackUrl,
@@ -764,6 +929,10 @@ export function parseLokaRows(
         hookSec: parseTimestampToSeconds(hookCell),
         lyricsText: lyricsCell || undefined,
         notes,
+        singers: parsedSingers,
+        musicDirectors: parsedDirectors,
+        heroes: parsedHeroes,
+        heroines: parsedHeroines,
         sheetTab,
         idSeed: `${sheetTab || 'sheet'}-${r}-${title}-${videoId || fallbackUrl || directAudio}`,
       });

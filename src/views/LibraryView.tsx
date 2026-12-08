@@ -3,6 +3,7 @@ import { useLoka } from '../context/LokaContext';
 import { ALBUMS, ARTISTS } from '../data/catalog';
 import { ArtworkImg } from '../components/ArtworkImg';
 import { MaterialIcon } from '../components/MaterialIcon';
+import { LazyLoadFooter, useLazyPagination } from '../components/LazyLoadFooter';
 
 type LibraryFilter = 'All' | 'Playlists' | 'Albums' | 'Artists' | 'Downloads';
 
@@ -73,15 +74,54 @@ export const LibraryView: React.FC = () => {
     });
   }, [allVisiblePlaylists, pinnedPlaylistIds, selectedFolder]);
 
-  const visibleAlbums = hasSheetData
-    ? catalogAlbums.slice(0, 6)
-    : ALBUMS.filter((a) => savedAlbumIds.includes(a.id));
-  const downloadedAlbums = (hasSheetData ? catalogAlbums : ALBUMS).filter((a) =>
-    downloadedAlbumIds.includes(a.id)
+  const allAlbums = useMemo(
+    () =>
+      hasSheetData
+        ? catalogAlbums
+        : ALBUMS.filter((a) => savedAlbumIds.includes(a.id)),
+    [catalogAlbums, hasSheetData, savedAlbumIds]
   );
-  const visibleArtists = hasSheetData
-    ? catalogArtists.slice(0, 6)
-    : ARTISTS.filter((a) => followedArtistIds.includes(a.id));
+
+  const downloadedAlbums = useMemo(
+    () =>
+      (hasSheetData ? catalogAlbums : ALBUMS).filter((a) =>
+        downloadedAlbumIds.includes(a.id)
+      ),
+    [catalogAlbums, downloadedAlbumIds, hasSheetData]
+  );
+
+  const allArtists = useMemo(
+    () =>
+      hasSheetData
+        ? catalogArtists
+        : ARTISTS.filter((a) => followedArtistIds.includes(a.id)),
+    [catalogArtists, followedArtistIds, hasSheetData]
+  );
+
+  const playlistsPagination = useLazyPagination(visiblePlaylists, {
+    initialSize: 24,
+    pageSize: 24,
+    resetKey: `${filter}|${selectedFolder}`,
+  });
+
+  const albumsPagination = useLazyPagination(allAlbums, {
+    initialSize: filter === 'Albums' ? 24 : 6,
+    pageSize: 24,
+    resetKey: filter,
+  });
+
+  const artistsPagination = useLazyPagination(allArtists, {
+    initialSize: filter === 'Artists' ? 24 : 6,
+    pageSize: 24,
+    resetKey: filter,
+  });
+
+  const displayedPlaylists =
+    filter === 'Playlists' ? playlistsPagination.visibleItems : visiblePlaylists.slice(0, 12);
+  const displayedAlbums =
+    filter === 'Albums' ? albumsPagination.visibleItems : allAlbums.slice(0, 6);
+  const displayedArtists =
+    filter === 'Artists' ? artistsPagination.visibleItems : allArtists.slice(0, 6);
 
   const handleCreatePlaylist = (e: React.FormEvent) => {
     e.preventDefault();
@@ -244,7 +284,7 @@ export const LibraryView: React.FC = () => {
         )}
 
         {(filter === 'All' || filter === 'Playlists') &&
-          visiblePlaylists.map((pl) => {
+          displayedPlaylists.map((pl) => {
             const isPinned = pinnedPlaylistIds.includes(pl.id);
             return (
               <button
@@ -291,7 +331,7 @@ export const LibraryView: React.FC = () => {
 
         {(filter === 'All' || filter === 'Albums') &&
           selectedFolder === 'All' &&
-          visibleAlbums.map((al) => (
+          displayedAlbums.map((al) => (
             <button
               key={al.id}
               type="button"
@@ -345,7 +385,7 @@ export const LibraryView: React.FC = () => {
 
         {(filter === 'All' || filter === 'Artists') &&
           selectedFolder === 'All' &&
-          visibleArtists.map((ar) => (
+          displayedArtists.map((ar) => (
             <button
               key={ar.id}
               type="button"
@@ -369,6 +409,48 @@ export const LibraryView: React.FC = () => {
             </button>
           ))}
       </section>
+
+      {filter === 'Playlists' && playlistsPagination.totalCount > playlistsPagination.pageSize && (
+        <div className="rounded-2xl bg-surface/60 border border-white/10 overflow-hidden">
+          <LazyLoadFooter
+            visibleCount={playlistsPagination.visibleCount}
+            totalCount={playlistsPagination.totalCount}
+            hasMore={playlistsPagination.hasMore}
+            pageSize={playlistsPagination.pageSize}
+            itemLabel="playlists"
+            onLoadMore={playlistsPagination.loadMore}
+            sentinelRef={playlistsPagination.sentinelRef}
+          />
+        </div>
+      )}
+
+      {filter === 'Albums' && albumsPagination.totalCount > albumsPagination.pageSize && (
+        <div className="rounded-2xl bg-surface/60 border border-white/10 overflow-hidden">
+          <LazyLoadFooter
+            visibleCount={albumsPagination.visibleCount}
+            totalCount={albumsPagination.totalCount}
+            hasMore={albumsPagination.hasMore}
+            pageSize={albumsPagination.pageSize}
+            itemLabel="albums"
+            onLoadMore={albumsPagination.loadMore}
+            sentinelRef={albumsPagination.sentinelRef}
+          />
+        </div>
+      )}
+
+      {filter === 'Artists' && artistsPagination.totalCount > artistsPagination.pageSize && (
+        <div className="rounded-2xl bg-surface/60 border border-white/10 overflow-hidden">
+          <LazyLoadFooter
+            visibleCount={artistsPagination.visibleCount}
+            totalCount={artistsPagination.totalCount}
+            hasMore={artistsPagination.hasMore}
+            pageSize={artistsPagination.pageSize}
+            itemLabel="artists"
+            onLoadMore={artistsPagination.loadMore}
+            sentinelRef={artistsPagination.sentinelRef}
+          />
+        </div>
+      )}
 
       {/* New Playlist Modal */}
       {modalOpen && (

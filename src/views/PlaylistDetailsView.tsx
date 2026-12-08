@@ -1,15 +1,22 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useLoka } from '../context/LokaContext';
 import {
   buildPlaylistShareUrl,
   buildVisualShareMatrix,
   encodePlaylistShareCode,
 } from '../utils/clientFeatures';
+import {
+  buildTrackSearchHaystack,
+  matchesTokens,
+  tokenizeSearchQuery,
+} from '../utils/searchMatch';
 import { ArtworkImg } from '../components/ArtworkImg';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { TrackRow } from '../components/TrackRow';
+import { LazyLoadFooter, useLazyPagination } from '../components/LazyLoadFooter';
 
 const FOLDERS = ['General', 'Workout', 'Focus', 'Drive', 'Late Night', 'Shared'];
+type PlaylistSort = 'default' | 'title-asc' | 'title-desc' | 'artist-asc';
 
 export const PlaylistDetailsView: React.FC = () => {
   const {
@@ -33,14 +40,62 @@ export const PlaylistDetailsView: React.FC = () => {
   const [shareOpen, setShareOpen] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(playlist.title);
+  const [playlistQuery, setPlaylistQuery] = useState('');
+  const [sortBy, setSortBy] = useState<PlaylistSort>('default');
 
-  const tracks = playlist.trackIds
-    .map((id) => allTracks.find((t) => t.id === id))
-    .filter((t): t is NonNullable<typeof t> => Boolean(t));
+  useEffect(() => {
+    setTitleDraft(playlist.title);
+    setEditingTitle(false);
+    setPlaylistQuery('');
+    setSortBy('default');
+  }, [playlist.id, playlist.title]);
+
+  const trackById = useMemo(
+    () => new Map(allTracks.map((t) => [t.id, t])),
+    [allTracks]
+  );
+
+  const tracks = useMemo(
+    () =>
+      playlist.trackIds
+        .map((id) => trackById.get(id))
+        .filter((t): t is NonNullable<typeof t> => Boolean(t)),
+    [playlist.trackIds, trackById]
+  );
+
+  const filteredTracks = useMemo(() => {
+    const tokens = tokenizeSearchQuery(playlistQuery);
+    const matched =
+      tokens.length === 0
+        ? tracks
+        : tracks.filter((t) => matchesTokens(buildTrackSearchHaystack(t), tokens));
+
+    if (sortBy === 'default') return matched;
+    const copy = [...matched];
+    if (sortBy === 'title-asc') {
+      copy.sort((a, b) => a.title.localeCompare(b.title));
+    } else if (sortBy === 'title-desc') {
+      copy.sort((a, b) => b.title.localeCompare(a.title));
+    } else if (sortBy === 'artist-asc') {
+      copy.sort((a, b) => a.artistName.localeCompare(b.artistName));
+    }
+    return copy;
+  }, [playlistQuery, sortBy, tracks]);
+
+  const queueIds = useMemo(() => filteredTracks.map((t) => t.id), [filteredTracks]);
+
+  const pagination = useLazyPagination(filteredTracks, {
+    initialSize: 25,
+    pageSize: 25,
+    resetKey: `${playlist.id}|${playlistQuery}|${sortBy}`,
+  });
 
   const isFollowed = followedPlaylistIds.includes(playlist.id);
   const isPinned = pinnedPlaylistIds.includes(playlist.id);
-  const totalSec = tracks.reduce((acc, t) => acc + t.durationSec, 0);
+  const totalSec = useMemo(
+    () => tracks.reduce((acc, t) => acc + t.durationSec, 0),
+    [tracks]
+  );
   const mins = Math.round(totalSec / 60);
 
   const shareUrl = useMemo(
@@ -61,7 +116,7 @@ export const PlaylistDetailsView: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6 sm:gap-8">
       <header className="rounded-2xl bg-elevated/65 backdrop-blur-2xl border border-white/10 p-6 lg:p-8 flex flex-col md:flex-row items-start md:items-end gap-6">
         <ArtworkImg
           src={playlist.coverUrl}
@@ -139,23 +194,25 @@ export const PlaylistDetailsView: React.FC = () => {
           <p className="font-body text-[15px] text-text-secondary max-w-2xl break-words">
             {playlist.description}
           </p>
-          <p className="font-caption text-[13px] text-text-secondary break-words">
+          <p className="font-caption text-[13px] text-text-secondary tabular-nums break-words">
             {playlist.curator} · {tracks.length} tracks · {mins} min
           </p>
 
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
             <button
               type="button"
-              onClick={() => playList(tracks.map((t) => t.id), false)}
-              className="px-6 py-3 rounded-full bg-brand-primary hover:bg-brand-hover text-on-brand-primary font-label text-[14px] font-semibold min-h-[44px] inline-flex items-center gap-2 transition-colors"
+              onClick={() => playList(queueIds, false)}
+              disabled={queueIds.length === 0}
+              className="px-6 py-3 rounded-full bg-brand-primary hover:bg-brand-hover text-on-brand-primary font-label text-[14px] font-semibold min-h-[44px] inline-flex items-center gap-2 disabled:opacity-40 transition-colors"
             >
               <MaterialIcon name="play_arrow" filled className="text-[20px]" />
-              <span>Play All</span>
+              <span>{playlistQuery.trim() ? `Play ${queueIds.length}` : 'Play All'}</span>
             </button>
             <button
               type="button"
-              onClick={() => playList(tracks.map((t) => t.id), true)}
-              className="px-5 py-3 rounded-full bg-surface/80 border border-white/10 hover:bg-surface text-text-primary font-label text-[14px] font-semibold min-h-[44px] inline-flex items-center gap-2 transition-colors"
+              onClick={() => playList(queueIds, true)}
+              disabled={queueIds.length === 0}
+              className="px-5 py-3 rounded-full bg-surface/80 border border-white/10 hover:bg-surface text-text-primary font-label text-[14px] font-semibold min-h-[44px] inline-flex items-center gap-2 disabled:opacity-40 transition-colors"
             >
               <MaterialIcon name="shuffle" className="text-[19px]" />
               <span>Shuffle</span>
@@ -208,15 +265,89 @@ export const PlaylistDetailsView: React.FC = () => {
         </div>
       </header>
 
-      <section className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 divide-y divide-border-subtle overflow-hidden">
-        {tracks.map((track, idx) => (
-          <TrackRow
-            key={track.id}
-            track={track}
-            index={idx}
-            queueContext={tracks.map((t) => t.id)}
-          />
-        ))}
+      {/* Filter & Sort toolbar for large playlists */}
+      {tracks.length > 8 && (
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="relative flex-1">
+            <MaterialIcon
+              name="search"
+              className="text-[19px] text-text-secondary absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            />
+            <input
+              type="text"
+              value={playlistQuery}
+              onChange={(e) => setPlaylistQuery(e.target.value)}
+              placeholder={`Search within ${tracks.length} songs (title, movie, hero, singer, composer)...`}
+              aria-label="Filter songs in this playlist"
+              className="w-full rounded-full bg-surface/85 border border-white/10 focus:border-brand-primary pl-10 pr-10 py-2.5 font-body text-[14px] text-text-primary placeholder:text-text-secondary focus:outline-none min-h-[44px]"
+            />
+            {playlistQuery && (
+              <button
+                type="button"
+                onClick={() => setPlaylistQuery('')}
+                aria-label="Clear playlist filter"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-text-secondary hover:text-text-primary"
+              >
+                <MaterialIcon name="close" className="text-[17px]" />
+              </button>
+            )}
+          </div>
+          <select
+            aria-label="Sort playlist tracks"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as PlaylistSort)}
+            className="rounded-full bg-surface/85 border border-white/10 focus:border-brand-primary px-4 py-2.5 font-label text-[13px] font-medium text-text-primary focus:outline-none min-h-[44px] shrink-0"
+          >
+            <option value="default">Sort: Playlist order</option>
+            <option value="title-asc">Sort: Title A–Z</option>
+            <option value="title-desc">Sort: Title Z–A</option>
+            <option value="artist-asc">Sort: Artist A–Z</option>
+          </select>
+        </div>
+      )}
+
+      <section className="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/10 overflow-hidden">
+        {filteredTracks.length === 0 ? (
+          <div className="p-8 text-center flex flex-col items-center gap-3">
+            <MaterialIcon name="search_off" className="text-[32px] text-text-secondary" />
+            <p className="font-body text-[15px] text-text-secondary">
+              {playlistQuery.trim()
+                ? `No songs match "${playlistQuery}" in this playlist.`
+                : 'This playlist has no songs yet.'}
+            </p>
+            {playlistQuery.trim() && (
+              <button
+                type="button"
+                onClick={() => setPlaylistQuery('')}
+                className="px-5 py-2.5 rounded-full bg-elevated border border-white/10 hover:border-brand-primary/50 text-text-primary font-label text-[13px] font-semibold min-h-[42px]"
+              >
+                Clear Filter
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="divide-y divide-border-subtle">
+              {pagination.visibleItems.map((track, idx) => (
+                <TrackRow
+                  key={track.id}
+                  track={track}
+                  index={idx}
+                  queueContext={queueIds}
+                />
+              ))}
+            </div>
+            <LazyLoadFooter
+              visibleCount={pagination.visibleCount}
+              totalCount={pagination.totalCount}
+              hasMore={pagination.hasMore}
+              pageSize={pagination.pageSize}
+              itemLabel="songs"
+              onLoadMore={pagination.loadMore}
+              sentinelRef={pagination.sentinelRef}
+            />
+          </>
+        )}
       </section>
 
       {/* Zero-Backend Share Code & Visual QR Modal (#26) */}

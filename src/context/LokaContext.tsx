@@ -41,6 +41,10 @@ import {
   decodePlaylistShareCode,
 } from '../utils/clientFeatures';
 import {
+  buildCreditsIndex,
+  CreditsIndex,
+} from '../utils/creditsIndex';
+import {
   buildSheetCatalog,
   DerivedGenreCollection,
 } from '../utils/sheetCatalog';
@@ -89,6 +93,7 @@ interface LokaContextValue {
   catalogAlbums: Album[];
   catalogGenres: DerivedGenreCollection[];
   catalogMoods: string[];
+  creditsIndex: CreditsIndex;
   quickSearchTerms: string[];
 
   // Playback state
@@ -254,6 +259,7 @@ interface LokaContextValue {
 const LokaContext = createContext<LokaContextValue | null>(null);
 
 const STORAGE_KEY = 'loka_music_state_v3';
+const TRACKS_CACHE_KEY = 'loka_tracks_cache_v1';
 const ATTACHED_CSV_PATH = '/assets/aistudio/lokamusic_987428b4';
 const TAB_INSTANCE_ID = `loka-tab-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -303,15 +309,35 @@ function loadStoredState(): Partial<StoredState> {
     if (!raw) return {};
     const parsed = JSON.parse(raw) as Partial<StoredState>;
 
+    // Hydrate cached tracks from dedicated lightweight cache key when present
+    if (!Array.isArray(parsed.youtubeTracks) || parsed.youtubeTracks.length === 0) {
+      const tracksRaw = localStorage.getItem(TRACKS_CACHE_KEY);
+      if (tracksRaw) {
+        const cachedTracks = JSON.parse(tracksRaw) as Track[];
+        if (Array.isArray(cachedTracks) && cachedTracks.length > 0) {
+          parsed.youtubeTracks = cachedTracks;
+        }
+      }
+    }
+
     if (Array.isArray(parsed.youtubeTracks)) {
       parsed.youtubeTracks = parsed.youtubeTracks.map((t) => {
-        if (t.youtubeVideoId && (!t.coverUrl || EXPIRED_STITCH_IMG_RE.test(t.coverUrl))) {
-          return {
-            ...t,
-            coverUrl: `https://i.ytimg.com/vi/${t.youtubeVideoId}/hqdefault.jpg`,
-          };
-        }
-        return t;
+        const base =
+          t.youtubeVideoId && (!t.coverUrl || EXPIRED_STITCH_IMG_RE.test(t.coverUrl))
+            ? { ...t, coverUrl: `https://i.ytimg.com/vi/${t.youtubeVideoId}/hqdefault.jpg` }
+            : t;
+        return {
+          ...base,
+          synthScale:
+            Array.isArray(base.synthScale) && base.synthScale.length > 0
+              ? base.synthScale
+              : [220, 261.63, 329.63, 392, 440],
+          synthTempoMs: base.synthTempoMs || 650,
+          lyrics:
+            Array.isArray(base.lyrics) && base.lyrics.length > 0
+              ? base.lyrics
+              : [{ time: 0, en: base.notes || `${base.title} — ${base.artistName}`, hi: '' }],
+        };
       });
     }
 
@@ -737,40 +763,44 @@ export const LokaProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [allTracks, showToast]);
 
-  // Persist user library, personalization, stats & resume state to localStorage
+  // Persist compact user state (excludes 2,500+ sheet tracks so playback ticks stay zero-lag)
   useEffect(() => {
-    try {
-      const payload: StoredState = {
-        likedTrackIds,
-        hiddenTrackIds,
-        trackRatings,
-        trackTags,
-        savedAlbumIds,
-        downloadedAlbumIds,
-        followedArtistIds,
-        followedPlaylistIds,
-        pinnedPlaylistIds,
-        userPlaylists,
-        youtubeTracks,
-        sheetUrl,
-        savedSheets,
-        sheetTabs,
-        recentSearches,
-        recentlyPlayedIds: recentlyPlayedIds.slice(0, 50),
-        lastTrackId: currentTrackId,
-        lastProgressSec: Math.floor(progressSec),
-        listeningStats,
-        themeId,
-        ambilightEnabled,
-        audioQuality,
-        crossfadeEnabled,
-        eqPreset,
-        privateSession,
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      // ignore storage quota errors
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        const manualOnly = youtubeTracks.filter((t) => !t.sheetTab);
+        const payload: StoredState = {
+          likedTrackIds,
+          hiddenTrackIds,
+          trackRatings,
+          trackTags,
+          savedAlbumIds,
+          downloadedAlbumIds,
+          followedArtistIds,
+          followedPlaylistIds,
+          pinnedPlaylistIds,
+          userPlaylists,
+          youtubeTracks: manualOnly,
+          sheetUrl,
+          savedSheets,
+          sheetTabs,
+          recentSearches,
+          recentlyPlayedIds: recentlyPlayedIds.slice(0, 50),
+          lastTrackId: currentTrackId,
+          lastProgressSec: Math.floor(progressSec),
+          listeningStats,
+          themeId,
+          ambilightEnabled,
+          audioQuality,
+          crossfadeEnabled,
+          eqPreset,
+          privateSession,
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch {
+        // ignore storage quota errors
+      }
+    }, 500);
+    return () => window.clearTimeout(timer);
   }, [
     likedTrackIds,
     hiddenTrackIds,
@@ -782,7 +812,6 @@ export const LokaProvider: React.FC<{ children: React.ReactNode }> = ({ children
     followedPlaylistIds,
     pinnedPlaylistIds,
     userPlaylists,
-    youtubeTracks,
     sheetUrl,
     savedSheets,
     sheetTabs,
@@ -797,7 +826,29 @@ export const LokaProvider: React.FC<{ children: React.ReactNode }> = ({ children
     crossfadeEnabled,
     eqPreset,
     privateSession,
+    youtubeTracks,
   ]);
+
+  // Persist lightweight slimmed track cache ONLY when youtubeTracks changes (not on every playback tick)
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        if (youtubeTracks.length === 0) {
+          localStorage.removeItem(TRACKS_CACHE_KEY);
+          return;
+        }
+        const compact = youtubeTracks.map((t) => ({
+          ...t,
+          synthScale: undefined,
+          lyrics: t.lyrics && t.lyrics.length > 1 ? t.lyrics : undefined,
+        }));
+        localStorage.setItem(TRACKS_CACHE_KEY, JSON.stringify(compact));
+      } catch {
+        // ignore quota errors gracefully — live Google Sheet always reloads fresh
+      }
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [youtubeTracks]);
 
   const hasSheetData = youtubeTracks.length > 0;
 
@@ -812,6 +863,8 @@ export const LokaProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const filtered = base.filter((t) => !hiddenTrackIds.includes(t.id));
     return filtered.length > 0 ? filtered : base;
   }, [hasSheetData, hiddenTrackIds, youtubeTracks]);
+
+  const creditsIndex = useMemo(() => buildCreditsIndex(catalogTracks), [catalogTracks]);
 
   const catalogArtists = useMemo(
     () => (hasSheetData ? sheetCatalog.artists : ARTISTS),
@@ -2056,6 +2109,7 @@ export const LokaProvider: React.FC<{ children: React.ReactNode }> = ({ children
     catalogAlbums,
     catalogGenres,
     catalogMoods,
+    creditsIndex,
     quickSearchTerms,
     currentTrack,
     isPlaying,

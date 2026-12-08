@@ -7,8 +7,14 @@ import {
   getYouTubeThumbnail,
   YOUTUBE_GENRES,
 } from '../utils/youtubeCsv';
+import {
+  buildTrackSearchHaystack,
+  matchesTokens,
+  tokenizeSearchQuery,
+} from '../utils/searchMatch';
 import { ArtworkImg } from '../components/ArtworkImg';
 import { MaterialIcon } from '../components/MaterialIcon';
+import { LazyLoadFooter, useLazyPagination } from '../components/LazyLoadFooter';
 
 const SHEET_GENRE_BUCKETS = [
   'Pop',
@@ -61,6 +67,7 @@ export const YouTubeLibraryView: React.FC = () => {
   const [urlInput, setUrlInput] = useState(sheetUrl);
   const [selectedTab, setSelectedTab] = useState<string>('All');
   const [selectedGenre, setSelectedGenre] = useState<string>('All');
+  const [sortBy, setSortBy] = useState<'sheet' | 'movie' | 'hero' | 'heroine' | 'director' | 'singer' | 'title'>('sheet');
   const [minRating, setMinRating] = useState<number>(0);
   const [selectedTag, setSelectedTag] = useState<string>('All');
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -149,8 +156,8 @@ export const YouTubeLibraryView: React.FC = () => {
   }, [hiddenTrackIds, likedTrackIds, youtubeTracks]);
 
   const filteredTracks = useMemo(() => {
-    const q = searchTerm.trim().toLowerCase();
-    return youtubeTracks.filter((t) => {
+    const tokens = tokenizeSearchQuery(searchTerm);
+    const list = youtubeTracks.filter((t) => {
       if (hiddenTrackIds.includes(t.id)) return false;
       const matchesTab = selectedTab === 'All' || t.sheetTab === selectedTab;
       const matchesGenre = selectedGenre === 'All' || t.genre === selectedGenre;
@@ -159,14 +166,42 @@ export const YouTubeLibraryView: React.FC = () => {
       const tags = trackTags[t.id] ?? [];
       const matchesTag = selectedTag === 'All' || tags.includes(selectedTag);
       const matchesQuery =
-        !q ||
-        t.title.toLowerCase().includes(q) ||
-        t.artistName.toLowerCase().includes(q) ||
-        t.genre.toLowerCase().includes(q) ||
-        (t.sheetTab ?? '').toLowerCase().includes(q) ||
-        (t.notes ?? '').toLowerCase().includes(q) ||
-        tags.some((tag) => tag.toLowerCase().includes(q));
+        tokens.length === 0 ||
+        matchesTokens(`${buildTrackSearchHaystack(t)} ${tags.join(' ')}`, tokens);
       return matchesTab && matchesGenre && matchesRating && matchesTag && matchesQuery;
+    });
+
+    if (sortBy === 'sheet') return list;
+    const primaryVal = (arr: string[] | undefined, fallback = 'zzz') =>
+      arr && arr.length > 0 ? arr[0].toLowerCase() : fallback;
+
+    return [...list].sort((a, b) => {
+      switch (sortBy) {
+        case 'movie':
+          return (
+            (a.movie?.toLowerCase() || 'zzz').localeCompare(b.movie?.toLowerCase() || 'zzz') ||
+            a.title.localeCompare(b.title)
+          );
+        case 'hero':
+          return primaryVal(a.heroes).localeCompare(primaryVal(b.heroes)) || a.title.localeCompare(b.title);
+        case 'heroine':
+          return primaryVal(a.heroines).localeCompare(primaryVal(b.heroines)) || a.title.localeCompare(b.title);
+        case 'director':
+          return (
+            primaryVal(a.musicDirectors).localeCompare(primaryVal(b.musicDirectors)) ||
+            a.title.localeCompare(b.title)
+          );
+        case 'singer':
+          return (
+            primaryVal(a.singers, a.artistName.toLowerCase()).localeCompare(
+              primaryVal(b.singers, b.artistName.toLowerCase())
+            ) || a.title.localeCompare(b.title)
+          );
+        case 'title':
+          return a.title.localeCompare(b.title);
+        default:
+          return 0;
+      }
     });
   }, [
     hiddenTrackIds,
@@ -175,10 +210,22 @@ export const YouTubeLibraryView: React.FC = () => {
     selectedGenre,
     selectedTab,
     selectedTag,
+    sortBy,
     trackRatings,
     trackTags,
     youtubeTracks,
   ]);
+
+  const filteredTrackIds = useMemo(
+    () => filteredTracks.map((t) => t.id),
+    [filteredTracks]
+  );
+
+  const rowsPagination = useLazyPagination(filteredTracks, {
+    initialSize: 30,
+    pageSize: 30,
+    resetKey: `${selectedTab}|${selectedGenre}|${minRating}|${selectedTag}|${searchTerm}|${sortBy}`,
+  });
 
   const toggleMashupTab = (tabName: string) => {
     setMashupTabs((prev) =>
@@ -301,7 +348,7 @@ export const YouTubeLibraryView: React.FC = () => {
           {filteredTracks.length > 0 && (
             <button
               type="button"
-              onClick={() => playList(filteredTracks.map((t) => t.id), false)}
+              onClick={() => playList(filteredTrackIds, false)}
               className="px-5 py-2.5 rounded-full bg-elevated/80 border border-white/10 hover:bg-elevated text-text-primary font-label text-[14px] font-semibold min-h-[44px] inline-flex items-center gap-2 transition-colors whitespace-nowrap"
             >
               <MaterialIcon name="play_arrow" filled className="text-[20px]" />
@@ -649,19 +696,40 @@ export const YouTubeLibraryView: React.FC = () => {
             ))}
           </div>
 
-          <div className="relative w-full sm:w-64">
-            <MaterialIcon
-              name="search"
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary text-[18px] pointer-events-none"
-            />
-            <input
-              type="search"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Filter songs, notes, tags..."
-              aria-label="Filter YouTube songs"
-              className="w-full rounded-full bg-surface/80 border border-white/10 pl-10 pr-4 py-2 text-[14px] text-text-primary placeholder:text-text-secondary focus:border-brand-primary focus:outline-none min-h-[40px]"
-            />
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <select
+              aria-label="Sort library rows"
+              value={sortBy}
+              onChange={(e) =>
+                setSortBy(
+                  e.target.value as 'sheet' | 'movie' | 'hero' | 'heroine' | 'director' | 'singer' | 'title'
+                )
+              }
+              className="rounded-full bg-surface/80 border border-white/10 px-3.5 py-2 text-[13px] font-medium text-text-primary focus:border-brand-primary focus:outline-none min-h-[40px]"
+            >
+              <option value="sheet">Sort: Sheet Order</option>
+              <option value="movie">Sort: Movie (A–Z)</option>
+              <option value="hero">Sort: Hero (A–Z)</option>
+              <option value="heroine">Sort: Heroine (A–Z)</option>
+              <option value="director">Sort: Music Director (A–Z)</option>
+              <option value="singer">Sort: Singer (A–Z)</option>
+              <option value="title">Sort: Title (A–Z)</option>
+            </select>
+
+            <div className="relative flex-1 sm:w-64">
+              <MaterialIcon
+                name="search"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary text-[18px] pointer-events-none"
+              />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Filter movie, hero, heroine, director, song..."
+                aria-label="Filter YouTube songs"
+                className="w-full rounded-full bg-surface/80 border border-white/10 pl-10 pr-4 py-2 text-[14px] text-text-primary placeholder:text-text-secondary focus:border-brand-primary focus:outline-none min-h-[40px]"
+              />
+            </div>
           </div>
         </div>
 
@@ -764,55 +832,46 @@ export const YouTubeLibraryView: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="divide-y divide-border-subtle">
-            {filteredTracks.map((track, idx) => {
-              const active = currentTrack.id === track.id;
-              const isLiked = likedTrackIds.includes(track.id);
-              const rating = trackRatings[track.id] ?? 0;
-              const tags = trackTags[track.id] ?? [];
-              return (
-                <div
-                  key={track.id}
-                  className={`flex items-center justify-between gap-2 sm:gap-4 p-3 sm:p-4 transition-colors overflow-hidden ${
-                    active ? 'bg-brand-primary/10' : 'hover:bg-elevated/50'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        active
-                          ? togglePlayPause()
-                          : playTrack(
-                              track.id,
-                              filteredTracks.map((t) => t.id)
-                            )
-                      }
-                      aria-label={active && isPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
-                      className="w-10 h-10 rounded-full bg-elevated hover:bg-brand-primary hover:text-on-brand-primary flex items-center justify-center shrink-0 transition-colors"
-                    >
-                      <MaterialIcon
-                        name={active && isPlaying ? 'pause' : 'play_arrow'}
-                        filled
-                        className={`text-[20px] ${active ? 'text-brand-primary' : ''}`}
-                      />
-                    </button>
-
-                    <ArtworkImg
-                      src={track.coverUrl}
-                      alt={track.title}
-                      className="w-12 h-12 rounded-lg object-cover shrink-0 border border-white/10"
-                    />
-
-                    <div className="min-w-0 flex-1 overflow-hidden">
+          <>
+            <div className="divide-y divide-border-subtle">
+              {rowsPagination.visibleItems.map((track, idx) => {
+                const active = currentTrack.id === track.id;
+                const isLiked = likedTrackIds.includes(track.id);
+                const rating = trackRatings[track.id] ?? 0;
+                const tags = trackTags[track.id] ?? [];
+                return (
+                  <div
+                    key={track.id}
+                    className={`flex items-center justify-between gap-2 sm:gap-4 p-3 sm:p-4 transition-colors overflow-hidden ${
+                      active ? 'bg-brand-primary/10' : 'hover:bg-elevated/50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 overflow-hidden">
                       <button
                         type="button"
                         onClick={() =>
-                          playTrack(
-                            track.id,
-                            filteredTracks.map((t) => t.id)
-                          )
+                          active ? togglePlayPause() : playTrack(track.id, filteredTrackIds)
                         }
+                        aria-label={active && isPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
+                        className="w-10 h-10 rounded-full bg-elevated hover:bg-brand-primary hover:text-on-brand-primary flex items-center justify-center shrink-0 transition-colors"
+                      >
+                        <MaterialIcon
+                          name={active && isPlaying ? 'pause' : 'play_arrow'}
+                          filled
+                          className={`text-[20px] ${active ? 'text-brand-primary' : ''}`}
+                        />
+                      </button>
+
+                      <ArtworkImg
+                        src={track.coverUrl}
+                        alt={track.title}
+                        className="w-12 h-12 rounded-lg object-cover shrink-0 border border-white/10"
+                      />
+
+                      <div className="min-w-0 flex-1 overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() => playTrack(track.id, filteredTrackIds)}
                         title={track.title}
                         className={`font-title text-[16px] font-semibold truncate block text-left w-full ${
                           active ? 'text-brand-primary' : 'text-text-primary hover:text-brand-primary'
@@ -827,8 +886,24 @@ export const YouTubeLibraryView: React.FC = () => {
                         {track.artistName} · {track.genre}
                         {track.sheetTab ? ` · ${track.sheetTab}` : ''}
                         {track.moods[0] ? ` · ${track.moods[0]}` : ''}
-                        {track.notes ? ` · ${track.notes}` : ''}
                       </p>
+                      {(track.movie ||
+                        track.heroes?.length ||
+                        track.heroines?.length ||
+                        track.musicDirectors?.length) && (
+                        <p className="font-caption text-[12px] text-text-secondary/80 truncate mt-0.5">
+                          {[
+                            track.movie ? `Movie: ${track.movie}` : '',
+                            track.heroes?.length ? `Hero: ${track.heroes.join(', ')}` : '',
+                            track.heroines?.length ? `Heroine: ${track.heroines.join(', ')}` : '',
+                            track.musicDirectors?.length
+                              ? `Music: ${track.musicDirectors.join(', ')}`
+                              : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      )}
                       <div className="flex flex-wrap items-center gap-1.5 mt-1">
                         {/* Quick inline star rating (#22) */}
                         <div className="inline-flex items-center">
@@ -916,8 +991,18 @@ export const YouTubeLibraryView: React.FC = () => {
                   </div>
                 </div>
               );
-            })}
-          </div>
+              })}
+            </div>
+            <LazyLoadFooter
+              visibleCount={rowsPagination.visibleCount}
+              totalCount={rowsPagination.totalCount}
+              hasMore={rowsPagination.hasMore}
+              pageSize={rowsPagination.pageSize}
+              itemLabel="songs"
+              onLoadMore={rowsPagination.loadMore}
+              sentinelRef={rowsPagination.sentinelRef}
+            />
+          </>
         )}
       </section>
 
